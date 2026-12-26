@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"net/mail"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,20 @@ type AuthService struct {
 
 // Client identifies the browser behind a request.
 type Client struct{ IP, UserAgent string }
+
+// Network is the address to count by. One IPv6 customer owns a whole /64, so single
+// addresses there would let anybody start over with every request.
+func (c Client) Network() string {
+	ip, err := netip.ParseAddr(c.IP)
+	if err != nil {
+		return c.IP
+	}
+	if ip = ip.Unmap(); ip.Is4() {
+		return ip.String()
+	}
+	p, _ := ip.WithZone("").Prefix(64)
+	return p.String()
+}
 
 // Limit throttles an action; it returns ErrRateLimited above max hits per window.
 func (s *AuthService) Limit(ctx context.Context, key string, max int64, window time.Duration) error {
@@ -141,7 +156,7 @@ var dummyHash = security.HashPassword("gotreon")
 // Login checks the credentials. needTOTP is true when a second factor is required.
 func (s *AuthService) Login(ctx context.Context, email, password string, c Client) (u *domain.User, needTOTP bool, err error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	if err := s.Limit(ctx, "login:"+c.IP, 30, 15*time.Minute); err != nil {
+	if err := s.Limit(ctx, "login:"+c.Network(), 30, 15*time.Minute); err != nil {
 		return nil, false, err
 	}
 	if len(email) > maxEmail {
@@ -149,7 +164,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string, c Clien
 	}
 	// The strict limit counts one address at one place, so that a stranger cannot
 	// lock the owner out; the wide one stops guessing from many places.
-	if err := s.Limit(ctx, "login:"+c.IP+":"+email, 10, 15*time.Minute); err != nil {
+	if err := s.Limit(ctx, "login:"+c.Network()+":"+email, 10, 15*time.Minute); err != nil {
 		return nil, false, err
 	}
 	if err := s.Limit(ctx, "login:"+email, 100, 15*time.Minute); err != nil {
@@ -372,13 +387,13 @@ func (s *AuthService) dropLinks(ctx context.Context, userID int64) error {
 // tells whether the address exists.
 func (s *AuthService) SendLoginEmail(ctx context.Context, email, purpose string, c Client) error {
 	email = strings.ToLower(strings.TrimSpace(email))
-	if err := s.Limit(ctx, "mail:"+c.IP, 10, time.Hour); err != nil {
+	if err := s.Limit(ctx, "mail:"+c.Network(), 10, time.Hour); err != nil {
 		return err
 	}
 	if len(email) > maxEmail {
 		return nil
 	}
-	if err := s.Limit(ctx, "mail:"+c.IP+":"+email, 5, time.Hour); err != nil {
+	if err := s.Limit(ctx, "mail:"+c.Network()+":"+email, 5, time.Hour); err != nil {
 		return err
 	}
 	if err := s.Limit(ctx, "mail:"+email, 20, time.Hour); err != nil {

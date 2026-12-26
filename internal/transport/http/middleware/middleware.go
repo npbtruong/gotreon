@@ -97,6 +97,9 @@ func Headers(a *httpx.App) gin.HandlerFunc {
 		if https {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
+		if a.Config.Demo { // made-up people and whatever visitors write do not belong in search results
+			h.Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+		}
 		g.Next()
 	}
 }
@@ -129,8 +132,8 @@ func files(a *httpx.App, c *httpx.Context) error {
 	if c.Me == nil {
 		return domain.ErrUnauthorized
 	}
-	size, limit := int64(fileSize), fileTime
-	if c.Request.URL.Path == bigPath {
+	size, limit := min(fileSize, (a.Config.MaxUploadMB+1)<<20), fileTime
+	if c.Request.URL.Path == bigPath && !a.Config.Demo { // a demo takes pictures only
 		size, limit = (a.Config.MaxUploadMB+8)<<20, bigTime
 	}
 	_ = http.NewResponseController(c.Writer).SetReadDeadline(time.Now().Add(limit))
@@ -154,7 +157,7 @@ func Limits(a *httpx.App) gin.HandlerFunc {
 			return
 		}
 		c := httpx.From(g)
-		if err := a.Auth.Limit(c.Ctx(), "write:"+c.ClientIP(), a.Config.WriteLimit, time.Minute); err != nil {
+		if err := a.Auth.Limit(c.Ctx(), "write:"+c.Client().Network(), a.Config.WriteLimit, time.Minute); err != nil {
 			c.Fail(err)
 			return
 		}
@@ -259,6 +262,16 @@ func Maintenance(a *httpx.App) gin.HandlerFunc {
 func User(g *gin.Context) {
 	if c := httpx.From(g); c.Me == nil {
 		c.Fail(domain.ErrUnauthorized)
+	}
+}
+
+// Own protects the logins of the sample accounts of a demo. Several people use them,
+// and one of them must not lock the others out.
+func Own(a *httpx.App) gin.HandlerFunc {
+	return func(g *gin.Context) {
+		if c := httpx.From(g); a.Config.Demo && domain.IsSample(c.Me.Email) {
+			c.Fail(domain.Invalid("Nhiều người dùng chung tài khoản mẫu này nên không đổi được đăng nhập của nó. Hãy tự đăng ký một tài khoản để thử."))
+		}
 	}
 }
 

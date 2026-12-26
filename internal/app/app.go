@@ -123,7 +123,7 @@ func checkPayments(cfg config.Config, cards payment.Gateway, redirects payment.R
 
 // Run serves HTTP until ctx is cancelled, then shuts down gracefully.
 func (a *App) Run(ctx context.Context) error {
-	srv := &http.Server{Addr: a.Config.Addr, Handler: a.Handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	srv := &http.Server{Addr: a.Config.Addr, Handler: a.Handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	if a.Config.JobsOn {
 		if err := a.Jobs.Start(ctx); err != nil {
 			return err

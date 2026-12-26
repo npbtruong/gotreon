@@ -427,7 +427,7 @@ func (h *Handler) giftForm(c *httpx.Context) error {
 }
 
 func (h *Handler) gift(c *httpx.Context) error {
-	if err := h.Auth.Limit(c.Ctx(), "gift:"+c.ClientIP(), 30, 3600e9); err != nil {
+	if err := h.Auth.Limit(c.Ctx(), "gift:"+c.Client().Network(), 30, 3600e9); err != nil {
 		return err
 	}
 	g, err := h.Memberships.Gift(c.Ctx(), c.Param("code"))

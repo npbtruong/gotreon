@@ -70,7 +70,7 @@ func New(d Deps) *Services {
 	s.Platform = &PlatformService{Deps: d}
 	s.Notify = &NotifyService{Deps: d}
 	s.Developer = &DeveloperService{Deps: d}
-	s.Media = &MediaService{Deps: d, platform: s.Platform}
+	s.Media = newMedia(d, s.Platform)
 	s.Moderation = &ModerationService{Deps: d, notify: s.Notify, platform: s.Platform}
 	s.Auth = &AuthService{Deps: d, notify: s.Notify, platform: s.Platform}
 	s.Users = &UserService{Deps: d, auth: s.Auth, notify: s.Notify}

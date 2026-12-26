@@ -53,6 +53,14 @@ type User struct {
 func (u *User) IsStaff() bool    { return u != nil && u.StaffRole != nil }
 func (u *User) IsVerified() bool { return u != nil && u.EmailVerifiedAt != nil }
 
+// SampleDomain ends the addresses of the accounts that come with the sample data.
+const SampleDomain = "@gotreon.test"
+
+// IsSample reports an account of the sample data.
+func IsSample(email string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), SampleDomain)
+}
+
 // Can reports whether a staff member holds a permission.
 func (u *User) Can(perm string) bool {
 	return u.IsStaff() && (slices.Contains(u.StaffRole.Permissions, PermAll) || slices.Contains(u.StaffRole.Permissions, perm))

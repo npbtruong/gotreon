@@ -283,7 +283,7 @@ func (h *Handler) token(g *gin.Context) {
 		id, secret = c.Str("client_id"), c.Str("client_secret")
 	}
 	g.Header("Cache-Control", "no-store")
-	if err := h.Auth.Limit(c.Ctx(), "token:"+c.ClientIP(), 60, time.Minute); err != nil {
+	if err := h.Auth.Limit(c.Ctx(), "token:"+c.Client().Network(), 60, time.Minute); err != nil {
 		g.JSON(http.StatusTooManyRequests, gin.H{"error": "slow_down"})
 		return
 	}

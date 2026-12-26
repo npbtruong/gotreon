@@ -20,6 +20,8 @@ COPY --from=data --chown=gotreon:gotreon /data /data
 USER gotreon
 WORKDIR /home/gotreon
 # Vừa với 512 MB RAM của gói miễn phí
-ENV APP_ENV=demo PORT=10000 MAX_UPLOAD_MB=25 GOMEMLIMIT=300MiB
+ENV APP_ENV=demo PORT=10000 MAX_UPLOAD_MB=5 GOMEMLIMIT=300MiB
+# Để một người không làm nghẽn máy hay dùng hết 5 GB lưu lượng mỗi tháng của gói đó
+ENV READS_PER_MINUTE=150 WRITES_PER_MINUTE=60 MAX_BUSY=24 DAILY_TRAFFIC_MB=250
 EXPOSE 10000
 CMD ["sh", "-c", "export APP_ADDR=:$PORT APP_BASE_URL=${APP_BASE_URL:-${RENDER_EXTERNAL_URL:-http://localhost:$PORT}}; exec gotreon demo"]

@@ -136,15 +136,30 @@ docker compose up -d --build
 `Dockerfile.demo` đóng gói ứng dụng kèm sẵn dữ liệu mẫu, `render.yaml` khai báo dịch vụ ở gói miễn phí. Bản này chỉ để trình diễn: máy ngủ sau 15 phút không có khách, và mỗi lần thức dậy dữ liệu trở về ban đầu, ngày tháng được dời đến hôm nay.
 
 1. Đẩy mã lên GitHub.
-2. Trên Render chọn **New > Blueprint**, chọn kho mã này rồi bấm **Apply**. Không phải điền gì: Render tự tạo `APP_SECRET` và `DEMO_ADMIN_PASSWORD`, ứng dụng tự nhận địa chỉ của mình.
-3. Mở mục **Environment** của dịch vụ, chép `DEMO_ADMIN_PASSWORD`. Đăng nhập bằng `admin@gotreon.test` và mật khẩu đó.
+2. Trên Render chọn **New > Blueprint**, chọn kho mã này rồi bấm **Apply**. Không phải điền gì: Render tự tạo `APP_SECRET`, `DEMO_ADMIN_PASSWORD` và `DEMO_USER_PASSWORD`, ứng dụng tự nhận địa chỉ của mình.
+3. Mở mục **Environment** của dịch vụ, chép `DEMO_ADMIN_PASSWORD`. Đăng nhập bằng `admin@gotreon.test` và mật khẩu đó. Các tài khoản mẫu còn lại (ví dụ `lam-nguyen@gotreon.test`, `minh-anh@gotreon.test`) dùng chung `DEMO_USER_PASSWORD`.
 
-Tài khoản nhà sáng tạo và người hâm mộ dùng mật khẩu mẫu ở đầu file [internal/seed/seed.go](internal/seed/seed.go), nên ai đọc được mã nguồn cũng vào được. Các điểm khác bản chạy thật:
+Mật khẩu mẫu ở đầu file [internal/seed/seed.go](internal/seed/seed.go) không vào được bản này. Các điểm khác bản chạy thật:
 
 - **Quản trị không cần xác thực hai lớp**, vì thiết lập sẽ mất mỗi lần máy ngủ. Chỉ lệnh `gotreon demo` có ngoại lệ này; lệnh đó từ chối database không phải dữ liệu mẫu, từ chối `APP_ENV=production` và từ chối khoá thu tiền thật.
 - **Thanh toán** dùng thẻ thử ở trên. Muốn hiện VNPay và MoMo thì thêm khoá sandbox vào **Environment**; địa chỉ `onrender.com` nhận được IPN.
 - **Email không gửi ra ngoài** vì gói miễn phí chặn cổng SMTP; `/admin/emails` chỉ liệt kê tiêu đề và người nhận. Vì vậy quên mật khẩu, đăng nhập bằng liên kết, đổi email và mời người vào nhóm quản lý không dùng được. Người mới đăng ký muốn mở trang sáng tạo thì quản trị viên xác minh giúp: **Quản trị > Người dùng**, mở người đó, bấm **Xác minh email**.
-- **Tệp tải lên** tối đa 25 MB, để vừa 512 MB RAM.
+- **Tệp tải lên** chỉ nhận ảnh, tối đa 5 MB, từ tài khoản đã xác minh email. Máy chủ vẽ lại từng ảnh nên mã giấu trong tệp không còn. Video, âm thanh và tài liệu bị từ chối.
+- **Đăng nhập của tài khoản mẫu** không đổi được: mật khẩu, email, hai lớp, xoá tài khoản.
+- **Máy tìm kiếm** được yêu cầu bỏ qua trang.
+
+Các giới hạn chống phá nằm trong `Dockerfile.demo`, đổi được ở mục **Environment**:
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `READS_PER_MINUTE` | 150 | Số trang một địa chỉ IP được mở mỗi phút |
+| `WRITES_PER_MINUTE` | 60 | Số biểu mẫu một địa chỉ IP được gửi mỗi phút |
+| `MAX_BUSY` | 24 | Số yêu cầu xử lý cùng lúc, còn lại phải chờ |
+| `DAILY_TRAFFIC_MB` | 250 | Lưu lượng mỗi ngày; một địa chỉ dùng tối đa một phần tư |
+
+Gói miễn phí có [5 GB lưu lượng mỗi tháng](https://render.com/docs/outbound-bandwidth). Không gắn thẻ thanh toán vào Render thì hết lưu lượng chỉ bị tạm ngừng đến tháng sau; có gắn thẻ thì bị tính tiền phần vượt.
+
+Khi bị phá: trên Render chọn **Manual Deploy > Restart service**, dữ liệu trở về ban đầu. Muốn đóng cửa tạm thời thì bật bảo trì ở `/admin/settings`.
 
 Thử đúng image đó trên máy, rồi mở http://localhost:10000 (mật khẩu quản trị khi này là mật khẩu mẫu):
 

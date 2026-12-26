@@ -3,6 +3,7 @@ package studio
 import (
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/repository"
@@ -172,6 +173,9 @@ func (h *Handler) postClip(c *httpx.Context) error {
 	for _, pm := range p.Gallery() {
 		if pm.Media.Kind != "video" && pm.Media.Kind != "audio" {
 			continue
+		}
+		if err := h.Auth.Limit(c.Ctx(), "clip:"+strconv.FormatInt(c.Me.ID, 10), 20, time.Hour); err != nil { // minutes of work for the processor
+			return err
 		}
 		m, err := h.Media.Clip(c.Ctx(), pm.Media, c.Num("start"), c.Num("length"))
 		if err != nil {

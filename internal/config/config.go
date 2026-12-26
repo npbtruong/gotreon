@@ -28,6 +28,9 @@ type Config struct {
 	MaxUploadMB  int64  `env:"MAX_UPLOAD_MB" envDefault:"512"`
 
 	WriteLimit int64 `env:"WRITES_PER_MINUTE" envDefault:"240"` // form posts allowed per address
+	ReadLimit  int64 `env:"READS_PER_MINUTE" envDefault:"600"`  // pages allowed per address, on a public site
+	MaxBusy    int   `env:"MAX_BUSY" envDefault:"256"`          // pages worked on at the same time
+	DailyMB    int64 `env:"DAILY_TRAFFIC_MB"`                   // sent in a day before the site closes; 0 = no limit
 
 	RedisURL string `env:"REDIS_URL"` // empty = in-memory cache and pub/sub
 
@@ -60,6 +63,7 @@ type Config struct {
 	// the easier rules of a demo cannot reach a site with real data.
 	Demo              bool
 	DemoAdminPassword string `env:"DEMO_ADMIN_PASSWORD"`
+	DemoUserPassword  string `env:"DEMO_USER_PASSWORD"` // of the other sample accounts
 
 	SessionTTL time.Duration `env:"SESSION_TTL" envDefault:"720h"`
 	JobsOn     bool          `env:"JOBS_ENABLED" envDefault:"true"`

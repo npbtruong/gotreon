@@ -126,8 +126,16 @@ func (h *Handler) registerForm(c *httpx.Context) error {
 }
 
 func (h *Handler) register(c *httpx.Context) error {
-	if err := h.Auth.Limit(c.Ctx(), "register:"+c.ClientIP(), 10, time.Hour); err != nil {
+	if err := h.Auth.Limit(c.Ctx(), "register:"+c.Client().Network(), 10, time.Hour); err != nil {
 		return err
+	}
+	if h.Config.Demo {
+		if err := h.Auth.Limit(c.Ctx(), "register", 300, 24*time.Hour); err != nil { // many addresses together
+			return err
+		}
+		if domain.IsSample(c.Str("email")) {
+			return domain.InvalidField("email", "Địa chỉ này dành cho tài khoản mẫu")
+		}
 	}
 	if !c.On("terms") {
 		return domain.InvalidField("terms", "Bạn cần đồng ý với điều khoản sử dụng")

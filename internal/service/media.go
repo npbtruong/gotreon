@@ -2,13 +2,14 @@ package service
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"image"
 	_ "image/gif"
 	"image/jpeg"
-	_ "image/png"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gabriel-vasile/mimetype"
@@ -32,6 +34,20 @@ import (
 type MediaService struct {
 	Deps
 	platform *PlatformService
+
+	// Decoding pictures needs much memory and ffmpeg all the processor it can get, so
+	// only a few run at the same time however many people upload.
+	decoding, encodings chan struct{}
+
+	received atomic.Int64 // bytes that visitors of a demo have uploaded
+}
+
+func newMedia(d Deps, platform *PlatformService) *MediaService {
+	places := 2
+	if d.Config.Demo { // runs on the smallest servers
+		places = 1
+	}
+	return &MediaService{Deps: d, platform: platform, decoding: make(chan struct{}, places), encodings: make(chan struct{}, places)}
 }
 
 const (
@@ -39,13 +55,9 @@ const (
 	maxSide        = 8000       // of a picture, in pixels
 	maxPixels      = 24_000_000 // decoding takes four bytes for each
 	personalQuota  = 1 << 30    // files that belong to a person and not to a page
-)
 
-// Decoding pictures needs much memory and ffmpeg all the processor it can get, so
-// only a few run at the same time however many people upload.
-var (
-	decoding  = make(chan struct{}, 2)
-	encodings = make(chan struct{}, 2)
+	demoPixels  = 13_000_000 // a photo of a phone
+	demoStorage = 100 << 20  // of all visitors together
 )
 
 // slot waits for a free place; the returned function gives it back.
@@ -97,7 +109,26 @@ type UploadInput struct {
 	Header    *multipart.FileHeader
 	Public    bool
 	ImageOnly bool
-	MaxWidth  int // >0 re-encodes the image, which also strips EXIF/GPS data
+	MaxWidth  int  // >0 re-encodes the image, which also strips EXIF/GPS data
+	Sample    bool // comes with the sample data and not from a visitor
+}
+
+// strict applies the rules of a public demo. Strangers use it to host files under our
+// name, so it takes pictures only, from people the staff has confirmed, and draws
+// every picture again: whatever was hidden in the file is gone.
+func (s *MediaService) strict(ctx context.Context, in *UploadInput) error {
+	u, err := s.Store.Users.Get(ctx, in.UserID)
+	if err != nil {
+		return err
+	}
+	if !u.IsVerified() {
+		return domain.InvalidField("file", "Bản demo chỉ nhận ảnh từ tài khoản đã được xác minh")
+	}
+	if s.received.Load()+in.Header.Size > demoStorage {
+		return domain.InvalidField("file", "Bản demo đã nhận đủ ảnh, hãy thử lại vào hôm sau")
+	}
+	in.ImageOnly, in.MaxWidth = true, cmp.Or(in.MaxWidth, 1600)
+	return nil
 }
 
 // Upload detects the real type of a file and stores it.
@@ -105,9 +136,15 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (*domain.Medi
 	if in.Header == nil || in.Header.Size == 0 {
 		return nil, domain.InvalidField("file", "Hãy chọn một tệp")
 	}
+	strict := s.Config.Demo && !in.Sample
+	if strict {
+		if err := s.strict(ctx, &in); err != nil {
+			return nil, err
+		}
+	}
 	limit := s.Config.MaxUploadMB << 20
 	if in.ImageOnly {
-		limit = 15 << 20
+		limit = min(limit, 15<<20)
 	}
 	if in.Header.Size > limit {
 		return nil, domain.InvalidField("file", fmt.Sprintf("Tệp vượt quá %d MB", limit>>20))
@@ -129,6 +166,9 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (*domain.Medi
 	}
 	mime, _, _ := strings.Cut(mt.String(), ";")
 	m := &domain.Media{ID: uuid.NewString(), CreatedAt: domain.Now(), UserID: in.UserID, CreatorID: in.CreatorID, Name: filepath.Base(in.Header.Filename), Mime: mime, Kind: mediaKind(mime), IsPublic: in.Public}
+	if strict && m.Kind != "image" {
+		return nil, domain.InvalidField("file", "Bản demo chỉ nhận ảnh JPG, PNG, GIF hoặc WebP")
+	}
 	if in.ImageOnly && m.Kind != "image" {
 		return nil, domain.InvalidField("file", "Chỉ chấp nhận ảnh JPG, PNG, GIF hoặc WebP")
 	}
@@ -139,12 +179,15 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (*domain.Medi
 		if err != nil || cfg.Width > maxSide || cfg.Height > maxSide || cfg.Width*cfg.Height > maxPixels {
 			return nil, domain.InvalidField("file", "Ảnh bị lỗi hoặc có kích thước quá lớn (tối đa 24 triệu điểm ảnh, mỗi cạnh 8000)")
 		}
+		if strict && cfg.Width*cfg.Height > demoPixels {
+			return nil, domain.InvalidField("file", "Bản demo chỉ nhận ảnh tối đa 13 triệu điểm ảnh")
+		}
 		m.Width, m.Height = cfg.Width, cfg.Height
 		if _, err := f.Seek(0, io.SeekStart); err != nil {
 			return nil, err
 		}
-		if in.MaxWidth > 0 && (mime == "image/jpeg" || mime == "image/webp") {
-			release, err := slot(ctx, decoding)
+		if photo := mime == "image/jpeg" || mime == "image/webp"; in.MaxWidth > 0 && (photo || strict) {
+			release, err := slot(ctx, s.decoding)
 			if err != nil {
 				return nil, err
 			}
@@ -155,10 +198,15 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (*domain.Medi
 			}
 			img = fit(img, in.MaxWidth)
 			var buf bytes.Buffer
-			if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 86}); err != nil {
+			if photo {
+				m.Mime, ext, err = "image/jpeg", ".jpg", jpeg.Encode(&buf, img, &jpeg.Options{Quality: 86})
+			} else { // keeps transparency; of an animation the first picture remains
+				m.Mime, ext, err = "image/png", ".png", png.Encode(&buf, img)
+			}
+			if err != nil {
 				return nil, err
 			}
-			m.Mime, ext, body = "image/jpeg", ".jpg", &buf
+			body = &buf
 			m.Width, m.Height = img.Bounds().Dx(), img.Bounds().Dy()
 		}
 	}
@@ -172,6 +220,9 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (*domain.Medi
 	if err := s.Store.Media.Create(ctx, m); err != nil {
 		_ = s.Files.Delete(m.Path)
 		return nil, err
+	}
+	if strict {
+		s.received.Add(m.Size)
 	}
 	return m, nil
 }
@@ -207,7 +258,7 @@ func (s *MediaService) probe(ctx context.Context, m *domain.Media) {
 	if src == "" || !s.HasFFmpeg() {
 		return
 	}
-	release, err := slot(ctx, encodings)
+	release, err := slot(ctx, s.encodings)
 	if err != nil {
 		return
 	}
@@ -262,7 +313,7 @@ func (s *MediaService) Clip(ctx context.Context, src *domain.Media, start, lengt
 }
 
 func (s *MediaService) cut(ctx context.Context, in, out string, start, length int) error {
-	release, err := slot(ctx, encodings)
+	release, err := slot(ctx, s.encodings)
 	if err != nil {
 		return err
 	}

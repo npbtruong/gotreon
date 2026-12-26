@@ -40,6 +40,26 @@ func TestOldDemoDataStartsToday(t *testing.T) {
 		t.Error("a public demo starts without a password for its owner")
 	}
 	d.Config.DemoAdminPassword = "a-password-from-the-server"
+	opens := func(password string) bool {
+		t.Helper()
+		fan, err := d.Store.Users.First(ctx, repository.Where("email = ?", FanEmail))
+		testkit.Must(t, err)
+		return security.VerifyPassword(fan.PasswordHash, password)
+	}
+	d.Config.DemoUserPassword = "short"
+	if Demo(ctx, d, k.Services) == nil {
+		t.Error("the sample accounts take a short password")
+	}
+	d.Config.DemoUserPassword = "handed-out-by-the-owner"
+	testkit.Must(t, Demo(ctx, d, k.Services))
+	if !opens("handed-out-by-the-owner") || opens(Password) {
+		t.Error("the sample accounts do not use the password of the server")
+	}
+	d.Config.DemoUserPassword = ""
+	testkit.Must(t, Demo(ctx, d, k.Services))
+	if opens(Password) || opens("handed-out-by-the-owner") || opens("") {
+		t.Error("the sample accounts of a public demo are open although nobody set their password")
+	}
 
 	defer domain.SetClockShift(0)
 	domain.SetClockShift(40*24*time.Hour + time.Hour)

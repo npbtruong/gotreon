@@ -49,7 +49,7 @@ func NewRouter(d service.Deps, s *service.Services, j *jobs.Scheduler, closing <
 	if err := r.SetTrustedProxies(d.Config.TrustedProxies); err != nil {
 		return nil, err
 	}
-	r.Use(middleware.Recover(app), middleware.Log(app), middleware.Headers(app))
+	r.Use(middleware.Recover(app), middleware.Guard(app), middleware.Log(app), middleware.Headers(app))
 	r.GET("/healthz", func(g *gin.Context) {
 		if err := d.Store.Ping(g.Request.Context()); err != nil {
 			g.String(http.StatusServiceUnavailable, "database unavailable")

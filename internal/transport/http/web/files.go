@@ -276,6 +276,10 @@ func (h *Handler) sitemap(c *httpx.Context) error {
 }
 
 func (h *Handler) robots(c *httpx.Context) error {
+	if h.Config.Demo { // the front page stays readable for the previews of shared links
+		c.String(http.StatusOK, "User-agent: *\nAllow: /$\nAllow: /static/\nDisallow: /\n")
+		return nil
+	}
 	c.String(http.StatusOK, "User-agent: *\nDisallow: /admin\nDisallow: /studio\nDisallow: /settings\nDisallow: /messages\nDisallow: /checkout\nDisallow: /rss\nDisallow: /api\nSitemap: "+h.Config.BaseURL+"/sitemap.xml\n")
 	return nil
 }

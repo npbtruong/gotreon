@@ -13,6 +13,9 @@ services:
       # Mật khẩu của admin@gotreon.test, xem ở mục Environment trên Render
       - key: DEMO_ADMIN_PASSWORD
         generateValue: true
+      # Mật khẩu chung của các tài khoản mẫu còn lại. Chỉ đưa cho người bạn muốn cho thử.
+      - key: DEMO_USER_PASSWORD
+        generateValue: true
       # Mạng nội bộ của Render và địa chỉ của Cloudflare đứng trước nó
       # (cloudflare.com/ips), để giới hạn tần suất tính theo từng khách.
       - key: TRUSTED_PROXIES

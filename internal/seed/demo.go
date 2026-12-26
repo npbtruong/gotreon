@@ -53,7 +53,29 @@ func Demo(ctx context.Context, d service.Deps, s *service.Services) error {
 			return err
 		}
 	}
+	if err := lockSamples(ctx, d); err != nil {
+		return err
+	}
 	return d.Store.Settings.Upsert(ctx, &domain.Setting{Key: "announcement_bar", Value: demoNotice, UpdatedAt: domain.Now()})
+}
+
+// lockSamples gives the other sample accounts a password that is not in the source
+// code. Without one of its own a public demo keeps them closed: a stranger who read
+// the code could otherwise change every page of it.
+func lockSamples(ctx context.Context, d service.Deps) error {
+	password := d.Config.DemoUserPassword
+	switch {
+	case password == "" && !d.Config.IsPublic():
+		return nil
+	case password == "":
+		d.Log.Warn("the sample accounts are closed; set DEMO_USER_PASSWORD to open them")
+		password = security.Token(32)
+	case len(password) < 12:
+		return errors.New("DEMO_USER_PASSWORD needs at least 12 characters")
+	}
+	_, err := d.Store.Users.Update(ctx, map[string]any{"password_hash": security.HashPassword(password)},
+		repository.Where("email LIKE ? AND email <> ?", "%"+domain.SampleDomain, AdminEmail))
+	return err
 }
 
 // bringToToday moves the data forward by whole days, so that charts end today and no

@@ -87,7 +87,7 @@ func Guard(ctx context.Context, d service.Deps) error {
 		return nil
 	}
 	if d.Config.IsProduction() {
-		demo, err := d.Store.Users.Exists(ctx, repository.Where("email LIKE ?", "%@gotreon.test"))
+		demo, err := d.Store.Users.Exists(ctx, repository.Where("email LIKE ?", "%"+domain.SampleDomain))
 		if err == nil && demo {
 			err = errors.New("the database holds demo accounts with a published password; start production from an empty one")
 		}
@@ -136,7 +136,7 @@ func pick[T any](x *seeder, list []T) T { return list[x.r.IntN(len(list))] }
 // --- People --------------------------------------------------------------------
 
 func (x *seeder) user(name, card string) *domain.User {
-	u := domain.NewUser(domain.Slugify(name)+"@gotreon.test", domain.Slugify(name), name)
+	u := domain.NewUser(domain.Slugify(name)+domain.SampleDomain, domain.Slugify(name), name)
 	u.PasswordHash, u.EmailVerifiedAt = x.hash, domain.Ptr(domain.Now())
 	x.must(0, x.Store.Users.Create(x.ctx, u))
 	if card != "" && x.err == nil {
@@ -175,7 +175,7 @@ func (x *seeder) file(st *studio, name string, data []byte, public bool) *domain
 	if x.err != nil || data == nil {
 		return nil
 	}
-	in := service.UploadInput{UserID: st.u.ID, CreatorID: &st.c.ID, Header: upload(name, data), Public: public}
+	in := service.UploadInput{UserID: st.u.ID, CreatorID: &st.c.ID, Header: upload(name, data), Public: public, Sample: true}
 	if public {
 		in.ImageOnly, in.MaxWidth = true, 1600
 	}
@@ -236,7 +236,7 @@ func (x *seeder) verify(st *studio) {
 	if x.err != nil {
 		return
 	}
-	doc, err := x.Media.Upload(x.ctx, service.UploadInput{UserID: st.u.ID, Header: upload("giay-to-mau.jpg", picture("tiles", st.colors, 5, 640, 400))})
+	doc, err := x.Media.Upload(x.ctx, service.UploadInput{UserID: st.u.ID, Header: upload("giay-to-mau.jpg", picture("tiles", st.colors, 5, 640, 400)), Sample: true})
 	x.must(0, err)
 	if x.err != nil {
 		return

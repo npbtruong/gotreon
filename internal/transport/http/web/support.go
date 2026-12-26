@@ -77,7 +77,7 @@ func (h *Handler) news(c *httpx.Context) error {
 }
 
 func (h *Handler) feedback(c *httpx.Context) error {
-	if err := h.Auth.Limit(c.Ctx(), "feedback:"+c.ClientIP()+c.Param("slug"), 1, 24*3600e9); err != nil {
+	if err := h.Auth.Limit(c.Ctx(), "feedback:"+c.Client().Network()+c.Param("slug"), 1, 24*3600e9); err != nil {
 		return err
 	}
 	if err := h.Support.Feedback(c.Ctx(), c.Param("slug"), c.Str("helpful") == "yes"); err != nil {

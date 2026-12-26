@@ -1,0 +1,12 @@
+.git
+.claude
+.archify
+data
+bin
+docs
+*.exe
+.env
+Dockerfile*
+docker-compose.yml
+render.yaml
+README.md

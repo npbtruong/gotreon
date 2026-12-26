@@ -1,0 +1,5 @@
+{{define "content"}}{{$t := .Ticket}}<div class="narrow stack"><a href="/support">{{icon "arrow-left"}} {{t "Yêu cầu hỗ trợ"}}</a><header class="row between"><h1 style="font-size:26px">{{$t.Subject}}</h1>{{template "badge" dict "Group" "ticket" "Key" $t.Status}}</header>{{template "ticket-messages" .}}
+{{if ne (str $t.Status) "closed"}}<form class="panel form" method="post" action="/support/{{$t.ID}}"><label class="field"><span>{{t "Trả lời"}}</span><textarea name="body" rows="4"></textarea></label><div class="form-actions"><button class="btn">{{t "Gửi"}}</button><button class="btn btn-secondary" name="close" value="1">{{t "Đã giải quyết, đóng yêu cầu"}}</button></div></form>{{end}}</div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Trao đổi với đội ngũ hỗ trợ") "Text" (t "Còn thiếu thông tin thì viết thêm ở khung Trả lời, không cần gửi yêu cầu mới.")}}
+{{end}}

@@ -1,0 +1,10 @@
+{{define "content"}}<div class="with-side"><div class="feed">
+<div class="page-head" style="margin:0"><h1>{{t "Trang chủ"}}</h1></div>
+{{if .Continue}}<section><div class="section-head"><h2>{{t "Xem tiếp"}}</h2><a href="/library?tab=history">{{t "Lịch sử"}}</a></div><div class="list card pad">{{range .Continue}}{{template "progress-row" .}}{{end}}</div></section>{{end}}
+<div class="chips"><a class="chip" href="/home" {{if and (not (.Query.Get "tab")) (not (.Query.Get "kind"))}}aria-current="true"{{end}}>{{t "Mới nhất"}}</a><a class="chip" href="/home?tab=paid" {{if eq (.Query.Get "tab") "paid"}}aria-current="true"{{end}}>{{t "Trang tôi trả phí"}}</a>{{$k := .Query.Get "kind"}}{{range options "kind"}}{{if has (list "video" "audio" "image" "livestream") .Key}}<a class="chip" href="/home?kind={{.Key}}" {{if eq $k .Key}}aria-current="true"{{end}}>{{kindicon .Key}}{{.Label}}</a>{{end}}{{end}}</div>
+{{block "feed" .}}{{range .Feed.Items}}{{template "post-card" .}}{{else}}{{if eq .Feed.Number 1}}<div class="card">{{template "empty" dict "Icon" "house" "Title" (t "Bảng tin của bạn đang trống") "Text" (t "Tham gia miễn phí hoặc trả phí một trang để thấy bài mới của họ ở đây.") "URL" "/explore" "Action" (t "Khám phá nhà sáng tạo")}}</div>{{end}}{{end}}{{template "more" dict "Page" .Feed "Path" .Path "Query" .Query}}{{end}}</div>
+<aside>{{if .Memberships}}<section class="side-box"><h2>{{t "Trang của tôi"}}</h2>{{range .Memberships}}<a class="person-row" href="{{.Creator.URL}}">{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "square"}}<span><strong>{{.Creator.Name}}</strong><small>{{if .Tier}}{{.Tier.Name}}{{else}}{{t "Thành viên miễn phí"}}{{end}}</small></span></a>{{end}}</section>{{end}}
+{{if .Suggested}}<section class="side-box"><h2>{{t "Gợi ý cho bạn"}}</h2>{{range .Suggested}}{{template "creator-row" .}}{{end}}</section>{{end}}</aside></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Bài mới từ các trang của bạn") "Text" (t "Chỉ những trang bạn đã tham gia mới hiện ở đây, kể cả tham gia miễn phí. Muốn có thêm bài, vào Khám phá và tham gia một trang.")}}
+{{end}}

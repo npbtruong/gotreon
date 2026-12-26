@@ -1,0 +1,5 @@
+{{define "content"}}{{$a := .Article}}<article class="narrow stack"><p>{{if eq $a.Kind "help"}}<a href="/help">{{icon "arrow-left"}} {{t "Trung tâm trợ giúp"}}</a>{{else if eq $a.Kind "news"}}<a href="/news">{{icon "arrow-left"}} {{t "Tin tức"}}</a>{{end}}</p><h1>{{$a.Title}}</h1><p class="muted small">{{tf "Cập nhật {date}" "date" (date $a.UpdatedAt)}}</p><div class="panel prose">{{safe $a.BodyHTML}}</div>
+{{if eq $a.Kind "help"}}<form class="row panel" method="post" action="/help/{{$a.Slug}}/feedback"><strong class="grow">{{t "Bài này có giúp ích không?"}}</strong><button class="btn btn-secondary btn-sm" name="helpful" value="yes">{{icon "thumbs-up"}}{{t "Có"}}</button><button class="btn btn-secondary btn-sm" name="helpful" value="no">{{t "Chưa"}}</button></form>{{end}}</article>{{end}}
+{{define "guide"}}
+{{if eq .Article.Kind "help"}}{{template "page-about" dict "Title" (t "Đọc xong mà vẫn chưa rõ") "Text" (t "Bấm Chưa ở cuối bài để đội ngũ biết bài này cần viết lại. Cần người giúp thì quay lại Trung tâm trợ giúp và bấm Liên hệ hỗ trợ.")}}{{end}}
+{{end}}

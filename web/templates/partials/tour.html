@@ -1,0 +1,63 @@
+{{/* Two kinds of guidance, never mixed:
+- The overview tour of an area, below. It starts by itself on the first visit to the first
+  page of that area. To see it again: the account menu in the studio and the admin area,
+  the footer everywhere else.
+- The guide of one page: the block "guide" at the end of that page. Only the round button
+  in the corner opens it, and it is only about that page. Its first step, "page-about",
+  says what the page is for; most pages need no other. A page without the block, or whose
+  block comes out empty, has no button.
+
+A step points at the first visible element its "At" selectors find, in the order they are
+written. One whose element is not on the page (no permission, feature switched off, empty
+list) is left out, except the first. What belongs to one field is a hint below that field,
+and what a button destroys is asked when it is pressed. web/static/js/tour.js runs both
+kinds, httpx.Context.tour decides who gets which overview tour. */}}
+{{define "tour"}}{{with .Tour}}{{if .Here}}<dialog class="tour" id="tour" data-tour="{{.Key}}" data-keep="{{.Keep}}"{{if .Auto}} data-auto{{end}} aria-label="{{t "Tour tổng quan"}}">{{template "tour-open"}}
+{{if eq .Key "guest"}}{{template "tour-guest" $}}{{else if eq .Key "fan"}}{{template "tour-fan" $}}{{else if eq .Key "studio"}}{{template "tour-studio" $}}{{else}}{{template "tour-admin" $}}{{end}}
+{{template "tour-close"}}</dialog>{{end}}{{end}}{{end}}
+
+{{define "page-guide"}}{{if .Guide}}<button type="button" class="guide-fab" data-tour-do="guide" aria-label="{{t "Hướng dẫn trang này"}}" title="{{t "Hướng dẫn trang này"}}">{{icon "circle-help"}}</button>
+<dialog class="tour" id="guide" aria-label="{{t "Hướng dẫn trang này"}}">{{template "tour-open"}}
+{{.Guide}}
+{{template "tour-close"}}</dialog>{{end}}{{end}}
+
+{{define "tour-open"}}<div class="tour-spot"></div><div class="tour-card"><div aria-live="polite">{{end}}
+{{define "tour-close"}}</div><div class="tour-foot"><small data-tour-count></small>
+<button type="button" class="btn btn-ghost btn-sm" data-tour-do="end">{{t "Bỏ qua"}}</button>
+<button type="button" class="btn btn-secondary btn-sm" data-tour-do="back">{{t "Quay lại"}}</button>
+<button type="button" class="btn btn-sm" data-tour-do="next">{{t "Tiếp theo"}}</button>
+<button type="button" class="btn btn-sm" data-tour-do="end" data-tour-last>{{t "Xong"}}</button></div></div>{{end}}
+
+{{define "tour-step"}}<section class="tour-step"{{with .At}} data-at="{{.}}"{{end}} hidden><h2>{{.Title}}</h2><p>{{.Text}}</p></section>{{end}}
+{{define "page-about"}}{{template "tour-step" dict "At" (or .At "main h1") "Title" .Title "Text" .Text}}{{end}}
+
+{{define "tour-guest"}}
+{{template "tour-step" dict "Title" (tf "Chào mừng đến với {name}" "name" .Site.Name) "Text" (t "Mỗi nhà sáng tạo có một trang riêng. Bạn theo dõi miễn phí, hoặc trả một khoản hằng tháng để xem nội dung dành cho thành viên.")}}
+{{template "tour-step" dict "At" ".topnav a[href='/explore'], .hero a[href='/explore']" "Title" (t "Khám phá") "Text" (t "Tìm nhà sáng tạo theo chủ đề. Nhiều bài viết ai cũng xem được, không cần tài khoản.")}}
+{{template "tour-step" dict "At" ".topbar a[href='/register']" "Title" (t "Tạo tài khoản") "Text" (t "Bạn chỉ cần tài khoản khi muốn tham gia một trang, bình luận hoặc nhận báo bài mới. Tạo tài khoản không mất tiền.")}}
+{{template "tour-step" dict "At" ".guide-fab" "Title" (t "Hướng dẫn của từng trang") "Text" (t "Bấm nút này ở trang nào thì hiện hướng dẫn của trang đó. Muốn xem lại phần tổng quan, bấm Tour tổng quan ở cuối trang.")}}
+{{end}}
+
+{{define "tour-fan"}}
+{{template "tour-step" dict "Title" (tf "Chào {name}" "name" .Me.DisplayName) "Text" (t "Cùng xem qua vài chỗ chính, chưa tới một phút.")}}
+{{template "tour-step" dict "At" ".topnav a[href='/explore'], .tabbar a[href='/explore']" "Title" (t "Khám phá") "Text" (t "Tìm nhà sáng tạo theo chủ đề, rồi tham gia miễn phí hoặc chọn một hạng trả phí.")}}
+{{template "tour-step" dict "At" ".topnav a[href='/home'], .tabbar a[href='/home']" "Title" (t "Trang chủ") "Text" (t "Bài mới của những trang bạn đã tham gia hiện ở đây. Chưa tham gia trang nào thì trang này còn trống.")}}
+{{template "tour-step" dict "At" ".topbar .avatar-button" "Title" (t "Tài khoản") "Text" (t "Muốn đổi hạng hoặc huỷ gói, mở menu này rồi chọn Gói thành viên. Mở trang sáng tạo của riêng bạn cũng ở đây.")}}
+{{template "tour-step" dict "At" ".guide-fab" "Title" (t "Hướng dẫn của từng trang") "Text" (t "Bấm nút này ở trang nào thì hiện hướng dẫn của trang đó. Muốn xem lại phần tổng quan, bấm Tour tổng quan ở cuối trang.")}}
+{{end}}
+
+{{define "tour-studio"}}
+{{template "tour-step" dict "Title" (t "Studio sáng tạo") "Text" (t "Mọi việc của trang bạn làm ở đây: đăng bài, chăm sóc thành viên, theo dõi thu nhập.")}}
+{{template "tour-step" dict "At" ".checklist" "Title" (t "Chuẩn bị công khai trang") "Text" (t "Trang của bạn chưa hiện với mọi người. Làm xong các mục này rồi bấm Công khai trang.")}}
+{{template "tour-step" dict "At" ".side-nav a[href='/studio/tiers']" "Title" (t "Hạng thành viên") "Text" (t "Mỗi hạng có giá và quyền lợi riêng, người hâm mộ chọn khi tham gia. Chưa có hạng trả phí thì trang chưa có thu nhập hằng tháng.")}}
+{{template "tour-step" dict "At" ".side-create" "Title" (t "Tạo bài viết") "Text" (t "Mỗi bài có thể dành cho mọi người, cho thành viên hoặc chỉ cho vài hạng. Nên có vài bài công khai để người mới biết bạn làm gì.")}}
+{{template "tour-step" dict "At" ".side-nav a[href='/studio/payouts']" "Title" (t "Thu nhập và chi trả") "Text" (t "Khoản thu mới được giữ vài ngày rồi mới rút được. Trước lần rút đầu tiên, hãy xác minh danh tính và thêm nơi nhận tiền ở đây.")}}
+{{template "tour-step" dict "At" ".guide-fab" "Title" (t "Hướng dẫn của từng trang") "Text" (t "Bấm nút này ở trang nào thì hiện hướng dẫn của trang đó. Muốn xem lại phần tổng quan, mở menu tài khoản ở góc phải trên rồi chọn Tour tổng quan.")}}
+{{end}}
+
+{{define "tour-admin"}}
+{{template "tour-step" dict "Title" (t "Khu quản trị") "Text" (t "Gia hạn gói, đăng bài hẹn giờ và gửi email đều tự chạy. Phần của bạn là những việc cần người quyết định.")}}
+{{template "tour-step" dict "At" ".todo-grid" "Title" (t "Bắt đầu mỗi ngày từ đây") "Text" (t "Mỗi ô là một loại việc đang chờ bạn. Bấm vào ô để tới thẳng danh sách.")}}
+{{template "tour-step" dict "At" ".side-nav" "Title" (t "Menu chia theo nhóm") "Text" (t "Tài khoản, An toàn và hỗ trợ, Tài chính là việc hằng ngày. Hai nhóm cuối chỉ mở khi cần đổi cách nền tảng hoạt động. Bạn chỉ thấy phần vai trò của mình được dùng.")}}
+{{template "tour-step" dict "At" ".guide-fab" "Title" (t "Hướng dẫn của từng trang") "Text" (t "Bấm nút này ở trang nào thì hiện hướng dẫn của trang đó. Muốn xem lại phần tổng quan, mở menu tài khoản ở góc phải trên rồi chọn Tour tổng quan.")}}
+{{end}}

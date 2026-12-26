@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cổng giả lập{{with .Provider}} {{.}}{{end}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px 16px;background:#F7F8F4;color:#18231F;font:400 16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:24px;background:#fff;border:1px solid #E2E9E3;border-radius:16px}
+h1{margin:16px 0 4px;font:700 28px/1.25 Manrope,Inter,system-ui,sans-serif}
+.tag{display:inline-block;padding:4px 10px;border-radius:8px;background:#FFF5DB;color:#7A5000;font-size:13px;font-weight:600}
+.amount{margin:16px 0;font:700 32px/1.2 Manrope,Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.meta{margin:0;color:#65736D;font-size:14px;overflow-wrap:anywhere}
+form{display:grid;gap:8px;margin-top:24px}
+button,.btn{display:block;width:100%;min-height:48px;padding:10px 16px;border:1px solid #E2E9E3;border-radius:10px;background:#fff;color:#123B35;font:600 15px/1.4 Inter,system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+button small{display:block;color:#65736D;font-size:13px;font-weight:400}
+button:hover{background:#E8F3ED}
+button:first-child,.btn{border-color:#176B55;background:#176B55;color:#fff}
+button:first-child small{color:#fff}
+button:first-child:hover,.btn:hover{background:#123B35}
+button:focus-visible,.btn:focus-visible{outline:3px solid #176B55;outline-offset:2px}
+.btn{margin-top:24px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Giả lập, không có tiền thật</span>
+{{if .Error}}<h1>Không mở được trang thanh toán</h1>
+<p>{{.Error}}</p>
+{{else}}<h1>{{.Provider}}</h1>
+<p class="amount">{{.Amount}}</p>
+<p class="meta">{{.Order.Info}}</p>
+<p class="meta">Mã đơn: {{.Order.Ref}}</p>
+{{if .Back}}<p role="status">{{if .Order.Paid}}Đơn này đã trả tiền.{{with .Refunded}} Đã hoàn lại {{.}}.{{end}}{{else}}Đơn này không được trả tiền.{{end}}</p>
+<a class="btn" href="{{.Back}}">Quay lại Gotreon</a>
+{{else}}<form method="post" action="/orders/{{.Order.Ref}}">
+{{range .Outcomes}}<button name="outcome" value="{{.Name}}">{{.Label}}<small>{{.Hint}}</small></button>
+{{end}}</form>
+{{end}}{{end}}</main>
+</body>
+</html>

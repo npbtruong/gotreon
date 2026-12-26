@@ -1,0 +1,7 @@
+{{define "content"}}<div class="with-side"><div class="feed"><div><h1>{{t "Bài ngắn"}}</h1><p class="muted">{{t "Cập nhật nhanh, công khai từ các nhà sáng tạo."}}</p></div>
+{{template "quip-form" dict "Mine" .Mine}}
+{{block "feed" .}}{{range .Feed.Items}}{{template "post-card" .}}{{else}}{{if eq .Feed.Number 1}}<div class="card">{{template "empty" dict "Icon" "zap" "Title" (t "Chưa có bài ngắn nào")}}</div>{{end}}{{end}}{{template "more" dict "Page" .Feed "Path" .Path "Query" .Query}}{{end}}</div>
+<aside>{{if .Suggested}}<section class="side-box"><h2>{{t "Gợi ý cho bạn"}}</h2>{{range .Suggested}}{{template "creator-row" .}}{{end}}</section>{{end}}{{if .On.niches}}<section class="side-box"><h2>{{t "Cộng đồng"}}</h2><p class="muted" style="padding:0 8px 8px">{{t "Cộng đồng theo sở thích, nơi nhiều nhà sáng tạo cùng đăng."}}</p><a class="btn btn-secondary btn-block btn-sm" href="/niches">{{t "Xem các cộng đồng"}}</a></section>{{end}}</aside></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Tin ngắn từ nhà sáng tạo") "Text" (t "Ai cũng xem được, không cần làm thành viên. Muốn tự đăng, bạn cần có trang sáng tạo của mình.")}}
+{{end}}

@@ -1,0 +1,9 @@
+{{define "content"}}{{$u := .User}}<div class="narrow stack-lg"><header class="panel row">{{template "avatar" dict "URL" $u.AvatarURL "Name" $u.DisplayName "Class" "xl"}}<div class="grow"><h1>{{$u.DisplayName}}</h1><p class="muted">@{{$u.Username}} · {{tf "Tham gia {date}" "date" (date $u.CreatedAt)}}</p>{{with $u.Bio}}<p class="mt">{{para .}}</p>{{end}}</div>
+{{if .Me}}{{if eq .Me.ID $u.ID}}<a class="btn btn-secondary" href="/settings">{{t "Sửa hồ sơ"}}</a>{{else}}<details class="menu menu-right" data-menu><summary class="btn-icon" aria-label="{{t "Thêm thao tác"}}">{{icon "ellipsis"}}</summary><div class="menu-panel"><form method="post" action="/u/{{$u.Username}}/{{if .Blocked}}unblock{{else}}block{{end}}"><button>{{icon "ban"}}{{if .Blocked}}{{t "Bỏ chặn"}}{{else}}{{t "Chặn"}}{{end}}</button></form><button type="button" data-modal="/report?type=user&id={{$u.ID}}">{{icon "flag"}}{{t "Báo cáo"}}</button></div></details>{{end}}{{end}}</header>
+{{with .UserPage}}<section><h2>{{t "Trang sáng tạo"}}</h2><div class="creators mt">{{template "creator-card" .}}</div></section>{{end}}
+{{if .Memberships}}<section><h2>{{t "Đang ủng hộ"}}</h2><div class="creators mt">{{range .Memberships}}{{template "creator-card" .Creator}}{{end}}</div></section>{{end}}
+{{if .Niches}}<section><h2>{{t "Cộng đồng"}}</h2><div class="chips mt">{{range .Niches}}<a class="chip" href="/niches/{{.Slug}}">#{{.Name}}</a>{{end}}</div></section>{{end}}</div>{{end}}
+{{define "guide"}}
+{{if and .Me (eq .Me.ID .User.ID)}}{{template "page-about" dict "Title" (t "Người khác nhìn thấy bạn thế này") "Text" (t "Bấm Sửa hồ sơ để đổi tên, ảnh và lời giới thiệu. Muốn ẩn các trang bạn ủng hộ, vào Cài đặt, mục Riêng tư.")}}
+{{else}}{{template "page-about" dict "Title" (t "Trang cá nhân của một người dùng") "Text" (t "Bạn thấy những gì người này cho phép hiện ra. Muốn chặn hoặc báo cáo họ, bấm nút ba chấm.")}}{{end}}
+{{end}}

@@ -1,0 +1,85 @@
+{{define "access-badge"}}{{if .IsPublicNow (now)}}<span class="access">{{icon "globe"}}{{t "Công khai"}}</span>{{else}}<span class="access {{if .CanView}}open{{else}}locked{{end}}">{{if .CanView}}{{icon "lock-open"}}{{else}}{{icon "lock"}}{{end}}{{if eq .Access "tiers"}}{{range $i, $t := .Tiers}}{{if $i}}, {{end}}{{$t.Name}}{{end}}{{else}}{{label "access" .Access}}{{end}}</span>{{end}}{{end}}
+
+{{define "like"}}<button class="act {{if .Liked}}on{{end}}" id="like-{{.ID}}" hx-post="/p/{{.ID}}/like" hx-swap="outerHTML" aria-pressed="{{.Liked}}" aria-label="{{t "Thích"}}">{{icon "heart"}}<span>{{short .LikeCount}}</span></button>{{end}}
+
+{{define "bookmark"}}<button class="act {{if .Saved}}on{{end}}" id="save-{{.ID}}" hx-post="/p/{{.ID}}/save" hx-swap="outerHTML" aria-pressed="{{.Saved}}" aria-label="{{t "Lưu bài"}}">{{icon "bookmark"}}</button>{{end}}
+
+{{define "post-actions"}}<div class="acts">{{template "like" .}}<a class="act" href="/p/{{.ID}}#comments" aria-label="{{t "Bình luận"}}">{{icon "message-circle"}}<span>{{short .CommentCount}}</span></a>
+<span class="acts-end">{{template "bookmark" .}}<button type="button" class="act" data-share="/p/{{.ID}}" data-title="{{or .Title .Teaser}}" aria-label="{{t "Chia sẻ"}}">{{icon "share-2"}}</button></span></div>{{end}}
+
+{{define "post-lock"}}<div class="lock {{if not .CoverURL}}plain{{end}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="">{{end}}<div class="lock-in">{{icon "lock"}}<strong>{{if .Locked}}{{tf "{n} tệp dành cho thành viên" "n" .Locked}}{{else}}{{t "Nội dung dành cho thành viên"}}{{end}}</strong>
+{{if .PublicAt}}<small>{{tf "Mở cho mọi người lúc {time}" "time" (datetime .PublicAt)}}</small>{{end}}
+<span class="row center-x">{{if ne .Access "none"}}<a class="btn btn-accent btn-sm" href="{{.Creator.URL}}/membership">{{t "Tham gia để xem"}}</a>{{end}}{{if .PriceMinor}}<a class="btn btn-secondary btn-sm" href="/shop/buy/post/{{.ID}}">{{tf "Mua lẻ {price}" "price" (money .PriceMinor .Creator.Currency)}}</a>{{end}}</span></div></div>{{end}}
+
+{{define "post-drop"}}<div class="drop">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="">{{end}}<div class="lock-in">{{icon "clock"}}<strong>{{t "Sắp ra mắt"}}</strong><span class="countdown" data-countdown="{{iso .PublishAt}}">{{datetime .PublishAt}}</span></div></div>{{end}}
+
+{{define "post-head"}}<header class="post-head"><a href="{{.Creator.URL}}">{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "square"}}</a><div><a class="post-author" href="{{.Creator.URL}}">{{.Creator.Name}}{{if .Creator.IsVerified}} {{icon "badge-check" "verified"}}{{end}}</a>
+<small>{{with .PublishedAt}}<time datetime="{{iso .}}">{{ago .}}</time>{{else}}{{label "post" (str .Status)}}{{end}} · {{template "access-badge" .}}</small></div>
+{{if .IsPinned}}<span class="badge">{{icon "pin"}}{{t "Đã ghim"}}</span>{{end}}{{if .Live}}{{template "badge" dict "Group" "live" "Key" .Live.Status}}{{end}}</header>{{end}}
+
+{{define "post-card"}}{{if eq .Kind "quip"}}{{template "quip" .}}{{else}}<article class="card post-card" id="post-{{.ID}}">
+{{with .BoostedBy}}<p class="boosted">{{icon "repeat"}}{{tf "{name} giới thiệu bài này" "name" .}}</p>{{end}}
+{{template "post-head" .}}
+{{if .Upcoming}}{{template "post-drop" .}}{{else if not .CanView}}{{template "post-lock" .}}
+{{else if eq .Kind "audio"}}<div class="post-audio">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{end}}{{template "player" .}}</div>
+{{else}}{{$g := .Gallery}}{{if and (eq .Kind "image") $g}}<a class="gallery n{{if gt (len $g) 4}}4{{else}}{{len $g}}{{end}}" href="/p/{{.ID}}">{{range $i, $m := $g}}{{if lt $i 4}}<span><img src="{{media $m.Media}}" alt="{{$m.Media.Alt}}" loading="lazy">{{if and (eq $i 3) (gt (len $g) 4)}}<b>+{{sub (i64 (len $g)) 4}}</b>{{end}}</span>{{end}}{{end}}</a>
+{{else if .CoverURL}}<a class="post-cover" href="/p/{{.ID}}"><img src="{{.CoverURL}}" alt="" loading="lazy">{{if or (eq .Kind "video") (eq .Kind "livestream")}}<span class="play">{{icon "play"}}</span>{{end}}{{if .Duration}}<span class="duration">{{clock .Duration}}</span>{{end}}</a>
+{{else if and (eq .Kind "video") $g}}<a class="post-cover" href="/p/{{.ID}}">{{with index $g 0}}{{if .Media.PosterPath}}<img src="{{poster .Media}}" alt="" loading="lazy">{{end}}{{end}}<span class="play">{{icon "play"}}</span></a>{{end}}{{end}}
+<div class="post-text"><h3><a href="/p/{{.ID}}">{{.Title}}</a></h3>
+{{if .Teaser}}<p class="clamp-3">{{.Teaser}}</p>{{end}}
+{{if and .Poll .CanView}}{{template "poll" .}}{{end}}
+{{if .Tags}}<p class="tags">{{range .Tags}}<a class="chip" href="/explore?tag={{.Slug}}">#{{.Name}}</a>{{end}}</p>{{end}}</div>
+{{template "post-actions" .}}</article>{{end}}{{end}}
+
+{{define "post-tile"}}<article class="tile"><a href="/p/{{.ID}}" class="tile-media {{if not .CanView}}is-locked{{end}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{else}}<span class="tile-blank" style="--accent:{{css .Creator.AccentColor}}">{{kindicon .Kind}}</span>{{end}}<span class="tile-kind">{{if .CanView}}{{kindicon .Kind}}{{else}}{{icon "lock"}}{{end}}{{if .Duration}}{{clock .Duration}}{{end}}</span></a>
+<h3 class="clamp-2"><a href="/p/{{.ID}}">{{or .Title (truncate 70 .Teaser)}}</a></h3><p class="tile-meta"><a href="{{.Creator.URL}}">{{.Creator.Name}}</a> · {{ago .PublishedAt}}</p></article>{{end}}
+
+{{define "quip"}}<article class="card quip" id="post-{{.ID}}">
+{{with .BoostedBy}}<p class="boosted">{{icon "repeat"}}{{tf "{name} giới thiệu bài này" "name" .}}</p>{{end}}
+<header class="post-head"><a href="{{.Creator.URL}}">{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "square"}}</a><div><a class="post-author" href="{{.Creator.URL}}">{{.Creator.Name}}{{if .Creator.IsVerified}} {{icon "badge-check" "verified"}}{{end}}</a><small><a href="/p/{{.ID}}">{{ago .PublishedAt}}</a>{{with .Niche}} · <a href="/niches/{{.Slug}}">#{{.Name}}</a>{{end}}</small></div></header>
+{{with .Teaser}}<div class="prose">{{para .}}</div>{{end}}
+{{range .Gallery}}{{if eq .Media.Kind "image"}}<img class="quip-image" src="{{media .Media}}" alt="{{.Media.Alt}}" loading="lazy">{{else if eq .Media.Kind "video"}}<video class="quip-image" controls preload="none" {{if .Media.PosterPath}}poster="{{poster .Media}}"{{end}} src="{{media .Media}}"></video>{{end}}{{end}}
+{{with .EmbedURL}}{{if embed .}}<div class="embed"><iframe src="{{frame .}}" title="{{t "Video nhúng"}}" loading="lazy" allowfullscreen></iframe></div>{{else}}<a class="link-card" href="{{.}}" rel="nofollow noopener" target="_blank">{{icon "link"}}<span>{{.}}</span></a>{{end}}{{end}}
+{{with .SourcePost}}<a class="quote-card" href="/p/{{.ID}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{end}}<span><small>{{with .Creator}}{{.Name}}{{end}}</small><strong class="clamp-2">{{.Title}}</strong></span></a>{{end}}
+{{template "post-actions" .}}</article>{{end}}
+
+{{define "player"}}{{$id := .ID}}{{$cover := .CoverURL}}{{$one := eq (len .Gallery) 1}}{{$title := .Title}}{{range .Gallery}}{{if eq .Media.Kind "video"}}<video class="player" controls playsinline preload="metadata" data-progress="{{$id}}" {{if .Media.PosterPath}}poster="{{poster .Media}}"{{else if $cover}}poster="{{$cover}}"{{end}} src="{{media .Media}}">{{if .Media.CaptionsPath}}<track kind="captions" src="{{vtt .Media}}" srclang="vi" label="{{t "Phụ đề"}}" default>{{end}}</video>
+{{else if eq .Media.Kind "audio"}}<div class="audio-player"><strong class="clamp-1">{{if $one}}{{$title}}{{else}}{{.Media.Name}}{{end}}</strong><audio controls preload="none" data-progress="{{$id}}" src="{{media .Media}}"></audio><label class="speed"><span class="sr">{{t "Tốc độ phát"}}</span><select data-speed>{{range list "1" "1.25" "1.5" "2" "0.75"}}<option value="{{.}}">{{.}}×</option>{{end}}</select></label></div>{{end}}{{end}}{{end}}
+
+{{define "poll"}}{{$v := .}}{{with .Poll}}{{$closed := .Closed (now)}}{{$total := .Total}}<form class="poll" id="poll-{{$v.ID}}" hx-post="/p/{{$v.ID}}/vote" hx-swap="outerHTML">
+<fieldset {{if $closed}}disabled{{end}}><legend class="sr">{{t "Bình chọn"}}</legend>{{range .Options}}{{$mine := has $v.Voted .ID}}<label class="poll-option {{if $mine}}mine{{end}}"><input type="{{if $v.Poll.MultiChoice}}checkbox{{else}}radio{{end}}" name="option" value="{{.ID}}" {{if $mine}}checked{{end}}><span class="poll-label">{{.Label}}</span>{{if or $v.Voted $closed}}<span class="poll-value">{{pct .VoteCount $total}}%</span><span class="poll-bar" style="width:{{pct .VoteCount $total}}%"></span>{{end}}</label>{{end}}</fieldset>
+<div class="poll-foot"><small>{{tf "{n} lượt chọn" "n" (num $total)}}{{if $closed}} · {{t "Đã kết thúc"}}{{else if .EndsAt}} · {{tf "Kết thúc {time}" "time" (datetime .EndsAt)}}{{end}}</small>{{if not $closed}}<button class="btn btn-secondary btn-sm">{{if $v.Voted}}{{t "Đổi lựa chọn"}}{{else}}{{t "Bình chọn"}}{{end}}</button>{{end}}</div></form>{{end}}{{end}}
+
+{{define "comment-like"}}<button class="act act-sm {{if .Liked}}on{{end}}" hx-post="/comments/{{.ID}}/like" hx-swap="outerHTML" aria-pressed="{{.Liked}}" aria-label="{{t "Thích bình luận"}}">{{icon "heart"}}<span>{{.LikeCount}}</span></button>{{end}}
+
+{{define "comment"}}{{$v := .Post}}{{$me := .Me}}{{with .C}}<div class="comment {{if eq .Status "held"}}held{{end}}" id="comment-{{.ID}}">
+<a href="/u/{{.User.Username}}">{{template "avatar" dict "URL" .User.AvatarURL "Name" .User.DisplayName "Class" "sm"}}</a><div class="comment-body">
+<p class="comment-meta"><a href="/u/{{.User.Username}}"><strong>{{.User.DisplayName}}</strong></a>{{if .ByCreator}}<span class="badge brand">{{t "Tác giả"}}</span>{{else if .Tier}}<span class="badge">{{.Tier}}</span>{{end}}<small>{{ago .CreatedAt}}{{if .EditedAt}} · {{t "đã sửa"}}{{end}}</small>{{if .IsPinned}}<span class="badge">{{icon "pin"}}{{t "Đã ghim"}}</span>{{end}}{{if .Loved}}<span class="loved" title="{{t "Tác giả thích bình luận này"}}">{{icon "heart"}}</span>{{end}}</p>
+{{if eq .Status "held"}}<p class="badge warn">{{t "Đang chờ duyệt"}}</p>{{end}}
+<div class="comment-text">{{para .Body}}</div>
+<div class="acts acts-sm">{{if $me}}{{template "comment-like" .}}{{if and $v.CanComment (not .ParentID)}}<button type="button" class="act act-sm" data-toggle="reply-{{.ID}}">{{t "Trả lời"}}</button>{{end}}
+<details class="menu" data-menu><summary class="act act-sm" aria-label="{{t "Thêm thao tác"}}">{{icon "ellipsis"}}</summary><div class="menu-panel">
+{{if eq .UserID $me.ID}}<button type="button" data-toggle="edit-{{.ID}}">{{icon "pencil"}}{{t "Sửa"}}</button>{{end}}
+{{if $v.CanManage}}{{if eq .Status "held"}}<button hx-post="/comments/{{.ID}}/approve" hx-target="#comment-{{.ID}}" hx-swap="outerHTML">{{icon "check"}}{{t "Duyệt"}}</button>{{end}}
+<button hx-post="/comments/{{.ID}}/pin" hx-target="#comment-{{.ID}}" hx-swap="outerHTML">{{icon "pin"}}{{if .IsPinned}}{{t "Bỏ ghim"}}{{else}}{{t "Ghim"}}{{end}}</button><button hx-post="/comments/{{.ID}}/love" hx-target="#comment-{{.ID}}" hx-swap="outerHTML">{{icon "heart"}}{{t "Thả tim tác giả"}}</button>{{end}}
+{{if or (eq .UserID $me.ID) $v.CanManage}}<button class="danger" hx-post="/comments/{{.ID}}/delete" hx-target="#comment-{{.ID}}" hx-swap="outerHTML" data-confirm="{{t "Xoá bình luận này?"}}">{{icon "trash-2"}}{{t "Xoá"}}</button>{{end}}
+{{if ne .UserID $me.ID}}<button type="button" data-modal="/report?type=comment&id={{.ID}}">{{icon "flag"}}{{t "Báo cáo"}}</button>{{end}}</div></details>{{end}}</div>
+{{if $me}}{{if eq .UserID $me.ID}}<form id="edit-{{.ID}}" class="comment-form" hidden hx-post="/comments/{{.ID}}/edit" hx-target="#comment-{{.ID}}" hx-swap="outerHTML"><textarea name="body" rows="2" required maxlength="2000" aria-label="{{t "Sửa bình luận"}}">{{.Body}}</textarea><button class="btn btn-sm">{{t "Lưu"}}</button></form>{{end}}
+{{if and $v.CanComment (not .ParentID)}}<form id="reply-{{.ID}}" class="comment-form" hidden hx-post="/p/{{$v.ID}}/comments" hx-target="#replies-{{.ID}}" hx-swap="beforeend" data-reset><input type="hidden" name="parent" value="{{.ID}}"><textarea name="body" rows="2" required maxlength="2000" placeholder="{{t "Viết câu trả lời"}}" aria-label="{{t "Viết câu trả lời"}}"></textarea><button class="btn btn-sm">{{t "Gửi"}}</button></form>{{end}}{{end}}
+<div class="replies" id="replies-{{.ID}}">{{range .Replies}}{{template "comment" dict "C" . "Post" $v "Me" $me}}{{end}}</div></div></div>{{end}}{{end}}
+
+{{define "live-stage"}}{{$v := .Post}}{{with .Post.Live}}<div id="live-stage" class="live-stage" hx-get="/p/{{$v.ID}}/live" hx-trigger="sse:status" hx-swap="outerHTML">
+{{if eq .Status "live"}}{{if embed .StreamURL}}<div class="embed"><iframe src="{{frame .StreamURL}}" title="{{$v.Title}}" allow="autoplay; fullscreen" allowfullscreen></iframe></div>{{else}}<a class="link-card" href="{{.StreamURL}}" rel="noopener" target="_blank">{{icon "radio"}}<span>{{t "Mở buổi phát trực tiếp"}}</span></a>{{end}}
+{{else if eq .Status "ended"}}{{if embed .ReplayURL}}<div class="embed"><iframe src="{{frame .ReplayURL}}" title="{{$v.Title}}" allowfullscreen></iframe></div>{{else if $v.Gallery}}{{template "player" $v}}{{else}}<div class="drop"><div class="lock-in">{{icon "radio"}}<strong>{{t "Buổi phát đã kết thúc"}}</strong><small>{{t "Bản xem lại sẽ có ở đây nếu tác giả đăng."}}</small></div></div>{{end}}
+{{else}}<div class="drop">{{if $v.CoverURL}}<img src="{{$v.CoverURL}}" alt="">{{end}}<div class="lock-in">{{icon "radio"}}<strong>{{t "Buổi phát bắt đầu sau"}}</strong><span class="countdown" data-countdown="{{iso .StartsAt}}">{{datetime .StartsAt}}</span></div></div>{{end}}
+<p class="live-info">{{template "badge" dict "Group" "live" "Key" .Status}}{{if eq .Status "live"}}<span>{{icon "eye"}} {{tf "{n} người đang xem" "n" $.Viewers}}</span>{{else if .PeakViewers}}<span>{{tf "Cao nhất {n} người xem" "n" .PeakViewers}}</span>{{end}}</p></div>{{end}}{{end}}
+
+{{define "questions"}}{{$v := .Post}}<div id="questions" class="questions" hx-get="/p/{{$v.ID}}/questions" hx-trigger="sse:question" hx-swap="outerHTML">
+{{range .Questions}}<div class="question {{if .Answered}}answered{{end}}"><button class="act act-sm {{if .Voted}}on{{end}}" hx-post="/p/{{$v.ID}}/questions/{{.ID}}/vote" hx-target="#questions" hx-swap="outerHTML" aria-pressed="{{.Voted}}" aria-label="{{t "Ủng hộ câu hỏi"}}">{{icon "chevron-up"}}<span>{{.Votes}}</span></button><div><p>{{.Body}}</p><small>{{.User.DisplayName}}{{if .Answered}} · {{icon "circle-check"}} {{t "Đã trả lời"}}{{end}}</small></div>{{if and $v.CanManage (not .Answered)}}<button class="btn btn-secondary btn-sm" hx-post="/p/{{$v.ID}}/questions/{{.ID}}/answer" hx-target="#questions" hx-swap="outerHTML">{{t "Đã trả lời"}}</button>{{end}}</div>{{else}}<p class="muted center pad">{{t "Chưa có câu hỏi nào. Hãy là người đầu tiên."}}</p>{{end}}</div>{{end}}
+
+{{define "progress-row"}}{{if .Post}}<a href="/p/{{.Post.ID}}">{{if .Post.CoverURL}}<img class="thumb" src="{{.Post.CoverURL}}" alt="" loading="lazy">{{else}}<span class="thumb">{{kindicon .Post.Kind}}</span>{{end}}<span class="grow"><strong class="clamp-1 list-title">{{.Post.Title}}</strong><small>{{with .Post.Creator}}{{.Name}} · {{end}}{{clock .Seconds}} / {{clock .Total}}</small><span class="progress"><span style="width:{{.Percent}}%"></span></span></span></a>{{end}}{{end}}
+
+{{define "quip-form"}}{{if .Mine}}<form class="card pad stack" method="post" action="/quips" data-reset><input type="hidden" name="niche" value="{{.NicheID}}">
+{{if gt (len .Mine) 1}}<label class="field"><span>{{t "Đăng với tên"}}</span><select name="page">{{range .Mine}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>{{end}}
+<label class="field"><span class="sr">{{t "Nội dung bài ngắn"}}</span><textarea name="body" rows="2" data-autosize maxlength="1000" placeholder="{{t "Chia sẻ một điều ngắn gọn với mọi người"}}"></textarea></label>
+<div class="uploader" data-upload="/uploads/image" data-single><div class="upload-list" data-list></div><div class="row between"><label class="btn btn-ghost btn-sm">{{icon "image"}}{{t "Thêm ảnh"}}<input type="file" accept="image/*" class="sr"></label><button class="btn btn-sm">{{t "Đăng"}}</button></div></div></form>{{end}}{{end}}

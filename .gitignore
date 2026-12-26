@@ -1,0 +1,14 @@
+/data/
+/bin/
+/gotreon
+*.exe
+*.test
+*.out
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+# Công cụ trên máy cá nhân
+/.claude/
+/.archify/

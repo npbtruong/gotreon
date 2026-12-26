@@ -1,0 +1,5 @@
+{{define "content"}}{{$i := .Item}}<form method="post" action="/shop/buy/{{$i.Type}}/{{$i.ID}}" class="checkout" id="buy"><div class="stack-lg"><h1>{{t "Thanh toán"}}</h1><section class="panel"><label class="field"><span>{{t "Mã ưu đãi"}}</span><input name="code" hx-get="/shop/buy/{{$i.Type}}/{{$i.ID}}/quote" hx-trigger="change" hx-target="#quote" hx-swap="innerHTML"></label></section><section class="panel">{{template "pay-methods" .}}</section></div>
+<aside class="summary"><h2>{{t "Tóm tắt"}}</h2><div id="quote" class="stack">{{template "item-quote" .}}</div><button class="btn btn-lg btn-block">{{t "Thanh toán ngay"}}</button><p class="secure">{{icon "shield-check"}}{{t "Mua một lần, không tự gia hạn."}}</p></aside></form>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Trả tiền cho một món") "Text" (t "Chọn cách thanh toán, xem lại số tiền ở khung Tóm tắt rồi bấm Thanh toán ngay. Khoản này chỉ trừ một lần.")}}
+{{end}}

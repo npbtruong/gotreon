@@ -1,0 +1,9 @@
+{{define "content"}}<div class="narrow stack-lg"><div><h1>{{t "Mở trang sáng tạo"}}</h1><p class="muted">{{t "Trang ở chế độ nháp cho tới khi bạn bấm công khai."}}</p></div>
+<form class="panel form" method="post" action="/create"><label class="field"><span>{{t "Tên trang"}}</span><input name="name" required maxlength="60" value="{{.Me.DisplayName}}"></label>
+<label class="field"><span>{{t "Địa chỉ trang"}}</span><span class="input-group"><span>{{.BaseURL}}/</span><input name="slug" required maxlength="40" value="{{.Slug}}" pattern="[a-z0-9\-]+"></span><small>{{t "Chữ thường, số và dấu gạch ngang."}}</small></label>
+<div class="grid-2"><label class="field"><span>{{t "Danh mục"}}</span><select name="category">{{range .Categories}}<option value="{{.ID}}">{{t .Name}}</option>{{end}}</select></label><label class="field"><span>{{t "Tiền tệ"}}</span><select name="currency">{{range .Currencies}}<option value="{{.Code}}">{{.Code}} · {{t .Name}}</option>{{end}}</select><small>{{t "Không đổi được sau khi có giao dịch."}}</small></label></div>
+<label class="check"><input type="checkbox" name="adult"><span><strong>{{t "Trang có nội dung người lớn"}}</strong><br><small class="muted">{{t "Khách phải xác nhận đủ 18 tuổi trước khi xem."}}</small></span></label>
+<p class="help">{{t "Khi tạo trang, bạn đồng ý với"}} <a href="/guidelines">{{t "Tiêu chuẩn cộng đồng"}}</a> {{t "và"}} <a href="/terms">{{t "Điều khoản"}}</a>.</p><button class="btn btn-lg">{{t "Tạo trang"}}</button></form></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Mở trang của riêng bạn") "Text" (t "Chỉ cần tên và địa chỉ, những phần khác sửa sau được. Riêng tiền tệ hãy chọn kỹ, vì có giao dịch rồi thì không đổi được.")}}
+{{end}}

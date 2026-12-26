@@ -1,0 +1,7 @@
+{{define "content"}}{{$m := .M}}<div class="narrow stack-lg"><section class="panel dark center stack" style="justify-items:center;padding:48px 24px">{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "xl square"}}<h1>{{tf "Chào mừng đến với {name}" "name" .Creator.Name}}</h1><p class="muted">{{if $m.Tier}}{{$m.Tier.Name}}{{end}}{{if $m.PeriodEnd}} · {{tf "Kỳ tiếp theo {date}" "date" (date $m.PeriodEnd)}}{{end}}</p><a class="btn btn-accent" href="{{.Creator.URL}}">{{t "Xem nội dung ngay"}}</a></section>
+{{if $m.Tier}}{{with $m.Tier.WelcomeMessage}}<section class="panel"><h2>{{t "Lời chào từ tác giả"}}</h2><p class="mt">{{para .}}</p></section>{{end}}{{end}}
+{{if .Chats}}<section class="panel"><h2>{{t "Phòng chat dành cho bạn"}}</h2><div class="list mt">{{range .Chats}}<a href="/chats/{{.ID}}">{{icon "messages-square"}}<span class="grow"><strong class="list-title">{{.Name}}</strong><small>{{.Description}}</small></span>{{icon "chevron-right"}}</a>{{end}}</div></section>{{end}}
+<p class="center"><a href="/settings/memberships/{{$m.ID}}">{{t "Quản lý gói thành viên"}}</a> · <a href="/settings/billing">{{t "Xem biên nhận"}}</a></p></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Bạn đã là thành viên") "Text" (t "Từ giờ bài mới của trang này hiện ở Trang chủ của bạn. Muốn đổi hạng hoặc huỷ, bấm Quản lý gói thành viên ở cuối trang.")}}
+{{end}}

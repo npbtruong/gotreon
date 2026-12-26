@@ -1,0 +1,113 @@
+{{define "side-link"}}<a href="{{.URL}}" {{if eq .Key (str .Section)}}aria-current="page"{{end}}>{{icon .Icon}}<span>{{.Label}}</span>{{with .Count}}<b>{{.}}</b>{{end}}</a>{{end}}
+
+{{define "layout-studio"}}{{template "head" .}}
+<body hx-boost="true">
+<div class="shell" data-shell{{if .Me}} hx-ext="sse" sse-connect="/events{{with .Stream}}?{{.}}{{end}}"{{end}}>{{template "badge-sync" .}}
+<a class="skip" href="#main">{{t "Bỏ qua tới nội dung"}}</a>
+<aside class="sidebar" id="sidebar" aria-label="{{t "Menu studio"}}">
+<div class="side-top">{{template "logo" .}}<button type="button" class="btn-icon only-mobile" data-side-toggle aria-label="{{t "Đóng menu"}}">{{icon "x"}}</button></div>
+<details class="menu page-switch" data-menu><summary>{{template "avatar" dict "URL" .Page.AvatarURL "Name" .Page.Name "Class" "square"}}<span class="page-switch-name"><strong>{{.Page.Name}}</strong><small>{{if eq .Page.UserID .Me.ID}}{{t "Chủ trang"}}{{else}}{{label "team" .Role}}{{end}}</small></span>{{icon "chevron-down"}}</summary>
+<div class="menu-panel">{{range .Pages}}<form method="post" action="/studio/switch/{{.Creator.Slug}}"><button>{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "xs square"}}{{.Creator.Name}}{{if eq .Creator.ID $.Page.ID}}{{icon "check"}}{{end}}</button></form>{{end}}<hr><a href="{{.Page.URL}}">{{icon "external-link"}}{{t "Xem trang công khai"}}</a></div></details>
+{{$s := .Section}}{{$c := .Caps}}
+<a class="btn btn-block side-create {{if not .Caps.content}}is-hidden{{end}}" href="/studio/posts/new">{{icon "plus"}}{{t "Tạo bài viết"}}</a>
+<nav class="side-nav">
+{{template "side-link" dict "URL" "/studio" "Icon" "house" "Label" (t "Tổng quan") "Key" "overview" "Section" $s}}
+{{if $c.content}}{{template "side-link" dict "URL" "/studio/posts" "Icon" "file-text" "Label" (t "Bài viết") "Key" "posts" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/collections" "Icon" "layers" "Label" (t "Bộ sưu tập") "Key" "collections" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/media" "Icon" "images" "Label" (t "Thư viện tệp") "Key" "media" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/collabs" "Icon" "handshake" "Label" (t "Hợp tác") "Key" "collabs" "Section" $s}}{{end}}
+{{if or $c.audience $c.community}}<p>{{t "Cộng đồng"}}</p>{{end}}
+{{if $c.audience}}{{template "side-link" dict "URL" "/studio/audience" "Icon" "users" "Label" (t "Thành viên") "Key" "audience" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/deliveries" "Icon" "package" "Label" (t "Giao quyền lợi") "Key" "deliveries" "Section" $s}}{{end}}
+{{if $c.community}}{{template "side-link" dict "URL" "/studio/messages" "Icon" "message-circle" "Label" (t "Tin nhắn") "Key" "messages" "Section" $s}}
+{{if .On.chats}}{{template "side-link" dict "URL" "/studio/chats" "Icon" "messages-square" "Label" (t "Phòng chat") "Key" "chats" "Section" $s}}{{end}}
+{{template "side-link" dict "URL" "/studio/comments" "Icon" "message-square" "Label" (t "Bình luận") "Key" "comments" "Section" $s}}{{end}}
+{{if or $c.money $c.insights}}<p>{{t "Kinh doanh"}}</p>{{end}}
+{{if $c.insights}}{{template "side-link" dict "URL" "/studio/insights" "Icon" "chart-line" "Label" (t "Phân tích") "Key" "insights" "Section" $s}}{{end}}
+{{if $c.money}}{{template "side-link" dict "URL" "/studio/payouts" "Icon" "wallet" "Label" (t "Thu nhập và chi trả") "Key" "payouts" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/sales" "Icon" "receipt" "Label" (t "Giao dịch") "Key" "sales" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/tiers" "Icon" "crown" "Label" (t "Hạng thành viên") "Key" "tiers" "Section" $s}}
+{{if .On.shop}}{{template "side-link" dict "URL" "/studio/shop" "Icon" "shopping-bag" "Label" (t "Cửa hàng") "Key" "shop" "Section" $s}}{{end}}
+{{template "side-link" dict "URL" "/studio/promotions" "Icon" "percent" "Label" (t "Khuyến mãi") "Key" "promotions" "Section" $s}}
+{{if .On.gifts}}{{template "side-link" dict "URL" "/studio/gifts" "Icon" "gift" "Label" (t "Quà tặng") "Key" "gifts" "Section" $s}}{{end}}
+{{if .On.automations}}{{template "side-link" dict "URL" "/studio/automations" "Icon" "zap" "Label" (t "Tự động hoá") "Key" "automations" "Section" $s}}{{end}}{{end}}
+{{if $c.settings}}<p>{{t "Trang của bạn"}}</p>
+{{template "side-link" dict "URL" "/studio/page" "Icon" "palette" "Label" (t "Giao diện trang") "Key" "page" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/goals" "Icon" "target" "Label" (t "Mục tiêu") "Key" "goals" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/recommendations" "Icon" "thumbs-up" "Label" (t "Giới thiệu trang khác") "Key" "recommendations" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/team" "Icon" "user-plus" "Label" (t "Nhóm quản lý") "Key" "team" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/webhooks" "Icon" "webhook" "Label" (t "Webhook") "Key" "webhooks" "Section" $s}}
+{{template "side-link" dict "URL" "/studio/settings" "Icon" "settings" "Label" (t "Cài đặt trang") "Key" "settings" "Section" $s}}{{end}}
+</nav></aside>
+<div class="shell-body">
+{{template "notices" .}}
+<header class="shell-top"><button type="button" class="btn-icon only-mobile" data-side-toggle aria-controls="sidebar" aria-label="{{t "Mở menu"}}">{{icon "menu"}}</button>
+<span class="shell-crumb">{{if .Page.IsPublished}}{{template "badge" dict "Group" "creator" "Key" .Page.Status}}{{else}}<a href="/studio">{{template "badge" dict "Group" "creator" "Key" .Page.Status}}</a>{{end}}</span>
+<div class="topbar-end"><a class="btn btn-ghost btn-sm" href="{{.Page.URL}}">{{icon "external-link"}}<span class="only-desktop">{{t "Xem trang"}}</span></a>{{template "bells" .}}{{template "account-menu" .}}</div></header>
+<main id="main" class="shell-main">{{.Main}}</main></div></div>
+{{template "page-guide" .}}
+{{template "tour" .}}
+{{template "foot" .}}
+</body></html>{{end}}
+
+{{define "layout-admin"}}{{template "head" .}}
+<body hx-boost="true">
+<div class="shell shell-admin" data-shell{{if .Me}} hx-ext="sse" sse-connect="/events{{with .Stream}}?{{.}}{{end}}"{{end}}>{{template "badge-sync" .}}
+<a class="skip" href="#main">{{t "Bỏ qua tới nội dung"}}</a>
+<aside class="sidebar" id="sidebar" aria-label="{{t "Menu quản trị"}}">
+<div class="side-top">{{template "logo" .}}<button type="button" class="btn-icon only-mobile" data-side-toggle aria-label="{{t "Đóng menu"}}">{{icon "x"}}</button></div>
+<div class="side-role">{{icon "shield-check"}}<span><strong>{{t "Quản trị"}}</strong><small>{{t .Me.StaffRole.Name}}</small></span></div>
+{{$s := .Section}}{{$m := .Me}}
+<nav class="side-nav">
+{{if $m.Can "dashboard.view"}}{{template "side-link" dict "URL" "/admin" "Icon" "layout-dashboard" "Label" (t "Tổng quan") "Key" "dashboard" "Section" $s}}{{end}}
+{{if or ($m.Can "users.manage") ($m.Can "creators.manage") ($m.Can "verifications.manage")}}<div class="side-group" data-group="accounts"><p>{{t "Tài khoản"}}</p>
+{{if $m.Can "users.manage"}}{{template "side-link" dict "URL" "/admin/users" "Icon" "users" "Label" (t "Người dùng") "Key" "users" "Section" $s}}{{end}}
+{{if $m.Can "creators.manage"}}{{template "side-link" dict "URL" "/admin/creators" "Icon" "store" "Label" (t "Nhà sáng tạo") "Key" "creators" "Section" $s}}{{end}}
+{{if $m.Can "verifications.manage"}}{{template "side-link" dict "URL" "/admin/verifications" "Icon" "fingerprint" "Label" (t "Xác minh và thuế") "Key" "verifications" "Section" $s}}{{end}}
+{{if $m.Can "users.manage"}}{{template "side-link" dict "URL" "/admin/privacy-requests" "Icon" "download" "Label" (t "Yêu cầu dữ liệu") "Key" "privacy-requests" "Section" $s}}{{end}}
+</div>{{end}}
+{{if or ($m.Can "reports.manage") ($m.Can "content.moderate") ($m.Can "support.manage")}}<div class="side-group" data-group="safety"><p>{{t "An toàn và hỗ trợ"}}</p>
+{{if $m.Can "reports.manage"}}{{template "side-link" dict "URL" "/admin/reports" "Icon" "flag" "Label" (t "Báo cáo vi phạm") "Key" "reports" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/strikes" "Icon" "gavel" "Label" (t "Cảnh cáo và kháng nghị") "Key" "strikes" "Section" $s}}{{end}}
+{{if $m.Can "content.moderate"}}{{template "side-link" dict "URL" "/admin/content" "Icon" "file-text" "Label" (t "Nội dung") "Key" "content" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/terms" "Icon" "ban" "Label" (t "Từ khoá bị chặn") "Key" "terms" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/niches" "Icon" "hash" "Label" (t "Cộng đồng") "Key" "niches" "Section" $s}}{{end}}
+{{if $m.Can "support.manage"}}{{template "side-link" dict "URL" "/admin/tickets" "Icon" "life-buoy" "Label" (t "Hỗ trợ khách hàng") "Key" "tickets" "Section" $s}}{{end}}
+</div>{{end}}
+{{if or ($m.Can "finance.view") ($m.Can "payouts.manage") ($m.Can "settings.manage")}}<div class="side-group" data-group="finance"><p>{{t "Tài chính"}}</p>
+{{if $m.Can "finance.view"}}{{template "side-link" dict "URL" "/admin/payments" "Icon" "receipt" "Label" (t "Giao dịch") "Key" "payments" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/checkouts" "Icon" "wallet" "Label" (t "Đơn qua cổng") "Key" "checkouts" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/subscriptions" "Icon" "refresh-cw" "Label" (t "Gói đang chạy") "Key" "subscriptions" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/disputes" "Icon" "scale" "Label" (t "Khiếu nại thanh toán") "Key" "disputes" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/gifts" "Icon" "gift" "Label" (t "Quà tặng") "Key" "gifts" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/promotions" "Icon" "percent" "Label" (t "Khuyến mãi") "Key" "promotions" "Section" $s}}{{end}}
+{{if $m.Can "payouts.manage"}}{{template "side-link" dict "URL" "/admin/payouts" "Icon" "landmark" "Label" (t "Chi trả") "Key" "payouts" "Section" $s}}{{end}}
+{{if $m.Can "settings.manage"}}{{template "side-link" dict "URL" "/admin/finance-settings" "Icon" "coins" "Label" (t "Phí, tiền tệ và thuế") "Key" "finance-settings" "Section" $s}}{{end}}
+</div>{{end}}
+{{if or ($m.Can "marketing.manage") ($m.Can "cms.manage")}}<div class="side-group" data-group="content"><p>{{t "Nội dung nền tảng"}}</p>
+{{if $m.Can "marketing.manage"}}{{template "side-link" dict "URL" "/admin/announcements" "Icon" "megaphone" "Label" (t "Thông báo hệ thống") "Key" "announcements" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/featured" "Icon" "star" "Label" (t "Trang nổi bật") "Key" "featured" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/categories" "Icon" "tags" "Label" (t "Danh mục") "Key" "categories" "Section" $s}}{{end}}
+{{if $m.Can "cms.manage"}}{{template "side-link" dict "URL" "/admin/articles" "Icon" "book-open" "Label" (t "Bài viết trợ giúp") "Key" "articles" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/email-templates" "Icon" "mail" "Label" (t "Mẫu email") "Key" "email-templates" "Section" $s}}{{end}}
+</div>{{end}}
+{{if or ($m.Can "settings.manage") ($m.Can "staff.manage") ($m.Can "audit.view") ($m.Can "developers.manage")}}<div class="side-group" data-group="system"><p>{{t "Hệ thống"}}</p>
+{{if $m.Can "settings.manage"}}{{template "side-link" dict "URL" "/admin/settings" "Icon" "settings" "Label" (t "Cấu hình") "Key" "settings" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/flags" "Icon" "toggle-left" "Label" (t "Bật tắt tính năng") "Key" "flags" "Section" $s}}{{end}}
+{{if $m.Can "staff.manage"}}{{template "side-link" dict "URL" "/admin/staff" "Icon" "key-round" "Label" (t "Nhân sự và phân quyền") "Key" "staff" "Section" $s}}{{end}}
+{{if $m.Can "developers.manage"}}{{template "side-link" dict "URL" "/admin/clients" "Icon" "plug" "Label" (t "Ứng dụng API") "Key" "clients" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/webhooks" "Icon" "webhook" "Label" (t "Nhật ký webhook") "Key" "webhooks" "Section" $s}}{{end}}
+{{if $m.Can "settings.manage"}}{{template "side-link" dict "URL" "/admin/emails" "Icon" "send" "Label" (t "Nhật ký email") "Key" "emails" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/jobs" "Icon" "clock" "Label" (t "Tác vụ nền") "Key" "jobs" "Section" $s}}
+{{template "side-link" dict "URL" "/admin/system" "Icon" "server" "Label" (t "Hệ thống") "Key" "system" "Section" $s}}{{end}}
+{{if $m.Can "audit.view"}}{{template "side-link" dict "URL" "/admin/audit" "Icon" "scroll-text" "Label" (t "Nhật ký quản trị") "Key" "audit" "Section" $s}}{{end}}
+</div>{{end}}
+</nav></aside>
+<div class="shell-body">
+<header class="shell-top"><button type="button" class="btn-icon only-mobile" data-side-toggle aria-controls="sidebar" aria-label="{{t "Mở menu"}}">{{icon "menu"}}</button><span class="shell-crumb"></span>
+<div class="topbar-end"><a class="btn btn-ghost btn-sm" href="/home">{{icon "external-link"}}<span class="only-desktop">{{t "Về trang chính"}}</span></a>{{template "bells" .}}{{template "account-menu" .}}</div></header>
+<main id="main" class="shell-main">{{.Main}}</main></div></div>
+{{template "page-guide" .}}
+{{template "tour" .}}
+{{template "foot" .}}
+</body></html>{{end}}

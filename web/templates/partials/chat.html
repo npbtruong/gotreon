@@ -1,0 +1,35 @@
+{{define "chat-message"}}{{$room := .Room}}{{$me := .Me}}{{with .M}}<div class="chat-msg {{if eq .UserID $me.ID}}mine{{end}}" id="cm-{{.ID}}">
+{{template "avatar" dict "URL" .User.AvatarURL "Name" .User.DisplayName "Class" "sm"}}<div class="chat-main">
+<p class="chat-meta"><strong>{{.User.DisplayName}}</strong>{{if .ByCreator}}<span class="badge brand">{{t "Tác giả"}}</span>{{end}}<small>{{ago .CreatedAt}}</small>{{if .IsPinned}}{{icon "pin"}}{{end}}</p>
+{{if .DeletedAt}}<p class="muted">{{t "Tin nhắn đã bị xoá"}}</p>{{else}}
+{{with .ReplyTo}}<p class="chat-quote clamp-1"><strong>{{with .User}}{{.DisplayName}}{{end}}</strong> {{if .DeletedAt}}{{t "Tin nhắn đã bị xoá"}}{{else}}{{.Body}}{{end}}</p>{{end}}
+{{with .Body}}<div class="bubble">{{para .}}</div>{{end}}{{with .Media}}<img class="chat-image" src="{{media .}}" alt="{{.Alt}}" loading="lazy">{{end}}
+{{if .Reactions}}<div class="reactions">{{$id := .ID}}{{range .Reactions}}<button class="reaction {{if .Mine}}on{{end}}" hx-post="/chat-messages/{{$id}}/react" hx-vals='{"emoji":"{{.Emoji}}"}' hx-target="#cm-{{$id}}" hx-swap="outerHTML">{{.Emoji}} {{.Count}}</button>{{end}}</div>{{end}}{{end}}</div>
+{{if and $room (not .DeletedAt)}}<details class="menu menu-right chat-tools" data-menu><summary class="btn-icon" aria-label="{{t "Thao tác với tin nhắn"}}">{{icon "ellipsis"}}</summary><div class="menu-panel">
+<div class="emoji-row">{{$id := .ID}}{{range list "👍" "❤️" "😂" "🎉" "🔥" "👏"}}<button hx-post="/chat-messages/{{$id}}/react" hx-vals='{"emoji":"{{.}}"}' hx-target="#cm-{{$id}}" hx-swap="outerHTML">{{.}}</button>{{end}}</div>
+{{if $room.CanWrite}}<button type="button" data-reply="{{.ID}}" data-reply-name="{{.User.DisplayName}}">{{icon "reply"}}{{t "Trả lời"}}</button>{{end}}
+{{if $room.CanManage}}<button hx-post="/chat-messages/{{.ID}}/pin" hx-target="#cm-{{.ID}}" hx-swap="outerHTML">{{icon "pin"}}{{if .IsPinned}}{{t "Bỏ ghim"}}{{else}}{{t "Ghim"}}{{end}}</button>{{end}}
+{{if or $room.CanManage (eq .UserID $me.ID)}}<button class="danger" hx-post="/chat-messages/{{.ID}}/delete" hx-target="#cm-{{.ID}}" hx-swap="outerHTML">{{icon "trash-2"}}{{t "Xoá"}}</button>{{end}}
+{{if ne .UserID $me.ID}}<button type="button" data-modal="/report?type=chat_message&id={{.ID}}">{{icon "flag"}}{{t "Báo cáo"}}</button>{{end}}</div></details>{{end}}</div>{{end}}{{end}}
+
+{{define "chat-new"}}{{$room := .Room}}{{$me := .Me}}{{$last := .After}}{{range .Messages}}{{$last = .ID}}{{template "chat-message" dict "M" . "Room" $room "Me" $me}}{{end}}<input type="hidden" id="chat-last" name="after" value="{{$last}}" hx-swap-oob="true">{{end}}
+
+{{define "chat-older"}}{{$room := .Room}}{{$me := .Me}}{{if .Messages}}{{$first := index .Messages 0}}{{if eq (len .Messages) 50}}<div class="load-more" hx-get="/chats/{{$room.ID}}?before={{$first.ID}}" hx-trigger="click" hx-swap="outerHTML show:none"><button type="button" class="btn btn-secondary btn-sm">{{t "Tin cũ hơn"}}</button></div>{{end}}{{range .Messages}}{{template "chat-message" dict "M" . "Room" $room "Me" $me}}{{end}}{{end}}{{end}}
+
+{{define "chat-tail"}}<div id="chat-tail" hx-get="{{.URL}}" hx-include="#chat-last" hx-trigger="sse:message, refresh" hx-sync="this:queue last" hx-swap="beforebegin"></div>{{end}}
+
+{{define "message"}}{{$side := .Side}}{{$me := .Me}}{{with .M}}{{$mine := eq .FromCreator (eq $side "creator")}}<div class="chat-msg dm {{if $mine}}mine{{end}}" id="msg-{{.ID}}"><div class="chat-main">
+{{if .DeletedAt}}<p class="bubble muted">{{t "Tin nhắn đã được thu hồi"}}</p>{{else}}{{with .Body}}<div class="bubble">{{para .}}</div>{{end}}{{with .Media}}<img class="chat-image" src="{{media .}}" alt="{{.Alt}}" loading="lazy">{{end}}{{end}}
+<p class="chat-meta"><small>{{ago .CreatedAt}}{{if .BroadcastID}} · {{t "gửi hàng loạt"}}{{end}}</small>{{if and $mine (not .DeletedAt) (eq .SenderID $me.ID)}}<button class="link small" hx-post="/message/{{.ID}}/unsend" hx-target="#msg-{{.ID}} .bubble" hx-swap="outerHTML" data-confirm="{{t "Thu hồi tin nhắn này?"}}">{{t "Thu hồi"}}</button>{{else if not $mine}}<button type="button" class="link small" data-modal="/report?type=message&id={{.ID}}">{{t "Báo cáo"}}</button>{{end}}</p></div></div>{{end}}{{end}}
+
+{{define "messages-new"}}{{$side := .Side}}{{$me := .Me}}{{$last := .After}}{{range .Messages}}{{$last = .ID}}{{template "message" dict "M" . "Side" $side "Me" $me}}{{end}}<input type="hidden" id="chat-last" name="after" value="{{$last}}" hx-swap-oob="true">{{end}}
+
+{{define "message-removed"}}<p class="bubble muted">{{t "Tin nhắn đã được thu hồi"}}</p>{{end}}
+
+{{define "composer"}}<form class="composer" hx-post="{{.Action}}" hx-swap="none" data-composer data-reset>
+{{if .Reply}}<input type="hidden" name="reply" value=""><p class="replying" data-replying hidden>{{icon "reply"}}<span></span><button type="button" class="btn-x" data-reply-cancel aria-label="{{t "Bỏ trả lời"}}">{{icon "x"}}</button></p>{{end}}
+<div class="composer-row">{{if .Upload}}<div class="uploader inline" data-upload="/uploads/image" data-single><div class="upload-list" data-list></div><label class="btn-icon" title="{{t "Gửi ảnh"}}">{{icon "image"}}<span class="sr">{{t "Gửi ảnh"}}</span><input type="file" accept="image/*" class="sr"></label></div>{{end}}
+<textarea name="body" rows="1" data-autosize data-enter maxlength="4000" placeholder="{{t "Nhập tin nhắn"}}" aria-label="{{t "Nhập tin nhắn"}}"></textarea><button class="btn btn-icon-fill" aria-label="{{t "Gửi"}}">{{icon "send"}}</button></div></form>{{end}}
+
+{{define "inbox-list"}}{{$side := .Side}}{{$base := .Base}}{{$conv := .Conv}}<div class="inbox-list">{{range .Inbox.Items}}{{$n := .UserUnread}}{{$name := ""}}{{$pic := ""}}{{if eq $side "creator"}}{{$n = .CreatorUnread}}{{$name = .User.DisplayName}}{{$pic = .User.AvatarURL}}{{else}}{{$name = .Creator.Name}}{{$pic = .Creator.AvatarURL}}{{end}}
+<a class="inbox-item {{if $n}}unread{{end}}" href="{{$base}}/{{.ID}}" {{if $conv}}{{if eq $conv.ID .ID}}aria-current="page"{{end}}{{end}}>{{template "avatar" dict "URL" $pic "Name" $name}}<span><strong>{{$name}}</strong><small class="clamp-1">{{or .LastMessage (t "Chưa có tin nhắn")}}</small></span><span class="inbox-side"><small>{{ago .LastAt}}</small>{{if $n}}<b class="count">{{$n}}</b>{{end}}</span></a>{{else}}{{template "empty" dict "Icon" "message-circle" "Title" (t "Chưa có cuộc trò chuyện nào")}}{{end}}</div>{{end}}

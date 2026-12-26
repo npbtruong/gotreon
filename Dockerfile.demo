@@ -1,0 +1,25 @@
+# Bản demo cho Render (xem render.yaml): dữ liệu mẫu nằm sẵn trong image.
+# Mỗi container mới bắt đầu lại từ dữ liệu đó. Bản chạy thật dùng Dockerfile.
+FROM golang:1.27.5-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gotreon ./cmd/gotreon
+
+FROM alpine:3.22 AS base
+RUN apk add --no-cache ca-certificates tzdata ffmpeg && adduser -D -u 10001 gotreon
+COPY --from=build /out/gotreon /usr/local/bin/gotreon
+ENV DATABASE_PATH=/data/gotreon.db STORAGE_PATH=/data/uploads
+
+FROM base AS data
+RUN gotreon seed
+
+FROM base
+COPY --from=data --chown=gotreon:gotreon /data /data
+USER gotreon
+WORKDIR /home/gotreon
+# Vừa với 512 MB RAM của gói miễn phí
+ENV APP_ENV=demo PORT=10000 MAX_UPLOAD_MB=25 GOMEMLIMIT=300MiB
+EXPOSE 10000
+CMD ["sh", "-c", "export APP_ADDR=:$PORT APP_BASE_URL=${APP_BASE_URL:-${RENDER_EXTERNAL_URL:-http://localhost:$PORT}}; exec gotreon demo"]

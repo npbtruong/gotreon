@@ -1,0 +1,4 @@
+{{define "content"}}<div class="narrow stack"><h1>{{t "Tin tức"}}</h1>{{range .Articles}}<a class="card pad" href="/news/{{.Slug}}" style="color:inherit"><small class="muted">{{date .CreatedAt}}</small><h2>{{.Title}}</h2><p class="muted">{{.Excerpt}}</p></a>{{else}}<div class="card">{{template "empty" dict "Icon" "newspaper" "Title" (t "Chưa có tin nào")}}</div>{{end}}</div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Tin từ đội ngũ Gotreon") "Text" (t "Tính năng mới và thay đổi lớn được đăng ở đây. Bấm vào một tin để đọc hết.")}}
+{{end}}

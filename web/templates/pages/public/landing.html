@@ -1,0 +1,21 @@
+{{define "content"}}
+<section class="hero"><div><h1>{{t "Nơi người hâm mộ"}} <mark>{{t "nuôi dưỡng"}}</mark> {{t "sáng tạo"}}</h1>
+<p>{{t "Mở trang thành viên, chia sẻ nội dung riêng và nhận thu nhập đều đặn từ những người thật sự yêu quý công việc của bạn."}}</p>
+<div class="row"><a class="btn btn-lg" href="/create">{{t "Mở trang sáng tạo"}}</a><a class="btn btn-secondary btn-lg" href="/explore">{{t "Tìm người để ủng hộ"}}</a></div></div>
+<div class="hero-art creators">{{range $i, $c := .Featured}}{{if lt $i 4}}{{template "creator-card" $c}}{{end}}{{end}}</div></section>
+<section class="band"><div class="section-head"><h2>{{t "Mọi thứ để sống được với nghề sáng tạo"}}</h2></div><div class="features">
+<div class="feature dark">{{icon "crown"}}<h3>{{t "Hạng thành viên theo ý bạn"}}</h3><p>{{t "Tự đặt giá, quyền lợi, số chỗ, dùng thử và ưu đãi. Fan đổi hạng hoặc huỷ bất cứ lúc nào."}}</p></div>
+<div class="feature">{{icon "lock"}}<h3>{{t "Nội dung riêng cho thành viên"}}</h3><p>{{t "Bài viết, ảnh, video, podcast, buổi phát trực tiếp và tệp tải về. Bạn chọn ai được xem."}}</p></div>
+<div class="feature">{{icon "messages-square"}}<h3>{{t "Cộng đồng ở cùng một nơi"}}</h3><p>{{t "Phòng chat, tin nhắn, bình luận và bình chọn, có công cụ kiểm duyệt đi kèm."}}</p></div>
+<div class="feature">{{icon "shopping-bag"}}<h3>{{t "Cửa hàng số"}}</h3><p>{{t "Bán lẻ sản phẩm, bộ sưu tập hoặc từng bài viết cho cả người chưa là thành viên."}}</p></div>
+<div class="feature">{{icon "chart-line"}}<h3>{{t "Số liệu dễ hiểu"}}</h3><p>{{t "Thu nhập, giữ chân, nguồn truy cập và lý do rời đi, tất cả trong một bảng."}}</p></div>
+<div class="feature">{{icon "wallet"}}<h3>{{t "Phí rõ ràng"}}</h3><p>{{with .Plan}}{{tf "Phí nền tảng {fee} trên thu nhập, cộng phí xử lý thanh toán. Không phí mở trang." "fee" (bps .FeeBps)}}{{end}} <a href="/pricing">{{t "Xem cách tính"}}</a></p></div></div></section>
+<section class="band"><div class="section-head"><h2>{{t "Khám phá theo chủ đề"}}</h2><a href="/explore">{{t "Xem tất cả"}}</a></div><div class="cats">{{range .Categories}}<a class="cat" href="/explore/{{.Slug}}">{{icon .Icon}}<span>{{t .Name}}</span></a>{{end}}</div></section>
+<section class="band"><div class="cols even"><div><h2>{{t "Bắt đầu trong ba bước"}}</h2><ol class="steps mt"><li><div><strong>{{t "Đặt tên trang và chọn chủ đề"}}</strong><p class="muted">{{t "Mất khoảng hai phút, chưa cần thẻ hay giấy tờ."}}</p></div></li><li><div><strong>{{t "Tạo hạng và bài đầu tiên"}}</strong><p class="muted">{{t "Danh sách việc cần làm trong studio sẽ dẫn bạn qua từng bước."}}</p></div></li><li><div><strong>{{t "Chia sẻ trang và nhận thu nhập"}}</strong><p class="muted">{{t "Rút tiền về ngân hàng sau khi xác minh danh tính."}}</p></div></li></ol></div>
+<div class="panel lime"><h2>{{t "Bạn được tặng gói thành viên?"}}</h2><p class="mt">{{t "Nhập mã quà để bắt đầu xem nội dung ngay."}}</p><form class="input-row mt" action="/gift"><input name="code" required aria-label="{{t "Mã quà tặng"}}" placeholder="GIFT-XXXX-XXXX"><button class="btn">{{t "Nhận quà"}}</button></form></div></div></section>
+<section class="cta"><div><h2>{{t "Người hâm mộ của bạn đang chờ"}}</h2><p>{{t "Tạo trang miễn phí. Bạn chỉ trả phí khi có thu nhập."}}</p></div><a class="btn btn-accent btn-lg" href="/create">{{t "Bắt đầu ngay"}}</a></section>
+{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Hai cách dùng Gotreon") "Text" (t "Muốn nhận ủng hộ cho việc sáng tạo của mình thì bấm Mở trang sáng tạo. Muốn xem và ủng hộ người khác thì bấm Tìm người để ủng hộ.")}}
+{{template "tour-step" dict "At" ".panel form[action='/gift']" "Title" (t "Có người tặng bạn mã quà") "Text" (t "Nhập mã ở đây để xem nội dung dành cho thành viên mà không phải trả tiền.")}}
+{{end}}

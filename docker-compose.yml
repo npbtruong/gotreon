@@ -1,0 +1,43 @@
+# docker compose up -d redis mailpit   → chỉ dịch vụ phụ, chạy app bằng go run
+# docker compose up -d --build         → chạy tất cả
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8080:8080"] # chỉ máy này; ra Internet thì đi qua reverse proxy có HTTPS
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_SECRET: ${APP_SECRET:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ALLOW_TEST_PAYMENTS: ${ALLOW_TEST_PAYMENTS:-false}
+      REDIS_URL: redis://redis:6379/0
+      SMTP_ADDR: mailpit:1025
+      PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-sandbox}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_PAY_URL: ${VNPAY_PAY_URL:-}
+      VNPAY_API_URL: ${VNPAY_API_URL:-}
+      MOMO_PARTNER_CODE: ${MOMO_PARTNER_CODE:-}
+      MOMO_ACCESS_KEY: ${MOMO_ACCESS_KEY:-}
+      MOMO_SECRET_KEY: ${MOMO_SECRET_KEY:-}
+      MOMO_ENDPOINT: ${MOMO_ENDPOINT:-}
+    volumes: ["app-data:/data"]
+    depends_on:
+      redis: { condition: service_healthy }
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit: # hộp thư thử: http://localhost:8025
+    image: axllent/mailpit
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+volumes:
+  app-data:

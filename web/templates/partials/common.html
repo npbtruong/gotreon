@@ -1,0 +1,121 @@
+{{define "avatar"}}<span class="avatar {{.Class}}">{{if .URL}}<img src="{{.URL}}" alt="" loading="lazy">{{else}}<span aria-hidden="true">{{initials .Name}}</span>{{end}}</span>{{end}}
+
+{{define "badge"}}{{$k := str .Key}}<span class="badge {{tone $k}}">{{label .Group $k}}</span>{{end}}
+
+{{define "pager"}}{{if gt .Page.Pages 1}}<nav class="pager" aria-label="{{t "Phân trang"}}">
+{{if .Page.HasPrev}}<a class="btn btn-secondary btn-sm" href="{{query .Query "page" .Page.Prev}}">{{icon "chevron-left"}}{{t "Trước"}}</a>{{end}}
+<span>{{tf "Trang {n} trên {total}" "n" .Page.Number "total" .Page.Pages}}</span>
+{{if .Page.HasNext}}<a class="btn btn-secondary btn-sm" href="{{query .Query "page" .Page.Next}}">{{t "Sau"}}{{icon "chevron-right"}}</a>{{end}}</nav>{{end}}{{end}}
+
+{{/* more: loads the next page of a feed when it scrolls into view */}}
+{{define "more"}}{{if .Page.HasNext}}<div class="load-more" hx-get="{{.Path}}{{query .Query "page" .Page.Next}}" hx-trigger="revealed, click" hx-swap="outerHTML"><button type="button" class="btn btn-secondary">{{t "Xem thêm"}}</button></div>{{end}}{{end}}
+
+{{define "empty"}}<div class="empty">{{icon .Icon}}<h3>{{.Title}}</h3>{{with .Text}}<p>{{.}}</p>{{end}}{{if .URL}}<a class="btn" href="{{.URL}}">{{.Action}}</a>{{end}}</div>{{end}}
+
+{{define "stat"}}<div class="stat"><span class="stat-label">{{.Label}}</span><strong class="stat-value">{{.Value}}</strong>{{with .Note}}<small>{{.}}</small>{{end}}{{if .Change}}<small class="change {{if lt .Change 0}}down{{else}}up{{end}}">{{icon (index (dict "true" "chevron-down" "false" "chevron-up") (str (lt .Change 0)))}}{{.Change}}% {{t "so với kỳ trước"}}</small>{{end}}</div>{{end}}
+
+
+{{define "switch"}}<label class="switch"><input type="checkbox" name="{{.Name}}" {{if .Value}}value="{{.Value}}"{{end}} {{if .On}}checked{{end}} {{if .Disabled}}disabled{{end}}><span class="switch-track" aria-hidden="true"></span><span class="switch-text"><strong>{{.Label}}</strong>{{with .Help}}<small>{{.}}</small>{{end}}</span></label>{{end}}
+
+{{define "creator-card"}}<a class="creator-card" href="{{.URL}}"><span class="creator-cover" style="--accent:{{css .AccentColor}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{end}}</span>
+{{template "avatar" dict "URL" .AvatarURL "Name" .Name "Class" "lg square"}}
+<span class="creator-card-body"><strong>{{.Name}}{{if .IsVerified}} {{icon "badge-check" "verified"}}{{end}}</strong><span class="clamp-2">{{.Tagline}}</span>
+<small>{{if .ShowMemberCount}}{{tf "{n} thành viên" "n" (short .MemberCount)}} · {{end}}{{tf "{n} bài" "n" (num .PostCount)}}{{if .IsAdult}} · 18+{{end}}</small></span></a>{{end}}
+
+{{define "creator-row"}}<a class="person-row" href="{{.URL}}">{{template "avatar" dict "URL" .AvatarURL "Name" .Name "Class" "square"}}<span><strong>{{.Name}}{{if .IsVerified}} {{icon "badge-check" "verified"}}{{end}}</strong><small class="clamp-1">{{.Tagline}}</small></span></a>{{end}}
+
+{{define "tier-card"}}{{$c := .Creator}}{{$m := .Membership}}{{with .Tier}}<article class="tier {{if .Recommended}}recommended{{end}}">
+{{if .Recommended}}<p class="tier-flag">{{icon "star"}}{{t "Được chọn nhiều"}}</p>{{end}}
+{{if .ImageURL}}<img class="tier-image" src="{{.ImageURL}}" alt="" loading="lazy">{{end}}
+<h3>{{.Name}}</h3>
+<p class="price"><strong>{{money .PriceMinor $c.Currency}}</strong><span>/ {{t "tháng"}}</span></p>
+{{if .AnnualEnabled}}<p class="muted small">{{if .AnnualDiscount}}{{tf "Trả theo năm giảm {n}%" "n" .AnnualDiscount}}{{else}}{{t "Có thể trả theo năm"}}{{end}}</p>{{end}}
+{{if and $m $m.TierID (eq (val $m.TierID) .ID)}}<a class="btn btn-secondary btn-block" href="/settings/memberships/{{$m.ID}}">{{icon "check"}}{{t "Hạng hiện tại"}}</a>
+{{else if .SoldOut}}<button class="btn btn-block" disabled>{{t "Đã hết chỗ"}}</button>
+{{else}}<a class="btn btn-block" href="/checkout/{{.ID}}">{{if and $m $m.HasPaidAccess}}{{t "Đổi sang hạng này"}}{{else if .TrialDays}}{{tf "Dùng thử {n} ngày" "n" .TrialDays}}{{else}}{{t "Tham gia"}}{{end}}</a>{{end}}
+{{if .SeatLimit}}{{if not .SoldOut}}<p class="muted small center">{{tf "Còn {n} chỗ" "n" .SeatsLeft}}</p>{{end}}{{end}}
+{{with .Description}}<p class="tier-text">{{para .}}</p>{{end}}
+{{if .Benefits}}<ul class="benefits">{{range .Benefits}}<li>{{icon "check"}}<span>{{.Title}}{{with .Description}}<small>{{.}}</small>{{end}}</span></li>{{end}}</ul>{{end}}
+</article>{{end}}{{end}}
+
+{{define "pay-methods"}}<fieldset class="choices" data-choices><legend>{{t "Phương thức thanh toán"}}</legend>
+{{range $i, $m := .Methods}}<label class="choice"><input type="radio" name="method" value="{{$m.ID}}" {{if or $m.IsDefault (eq (str $.Selected) (str $m.ID))}}checked{{end}}>{{icon "credit-card"}}<span><strong>{{$m.Label}}</strong><small>{{tf "Hết hạn {date}" "date" (printf "%02d/%d" $m.ExpMonth $m.ExpYear)}}</small></span></label>{{end}}
+{{if not .NoCards}}<label class="choice"><input type="radio" name="method" value="new" {{if not .Methods}}checked{{end}}>{{icon "plus"}}<span><strong>{{t "Dùng thẻ mới"}}</strong></span></label>
+<div class="choice-body" data-show-when="method=new">{{template "card-fields" .}}</div>{{end}}
+{{range $i, $p := .Providers}}<label class="choice"><input type="radio" name="method" value="{{$p.Name}}" {{if and $.NoCards (eq $i 0)}}checked{{end}}>{{icon $p.Icon}}<span><strong>{{$p.Label}}</strong><small>{{t $p.Hint}}</small></span></label>
+<div class="choice-body" data-show-when="method={{$p.Name}}"><div class="notice info">{{icon "external-link"}}<div>{{tf "Bạn trả tiền trên trang của {name} rồi tự động quay lại Gotreon." "name" $p.Label}}{{if $.Recurring}} {{t "Gói không tự trừ tiền: trước khi hết kỳ 3 ngày, chúng tôi gửi đường dẫn để bạn thanh toán kỳ tiếp theo."}}{{end}}{{if $p.Test}} <strong>{{t "Cổng đang ở chế độ thử, không có tiền thật nào bị trừ."}}</strong>{{end}}</div></div></div>{{end}}
+{{if and .NoCards (not .Providers)}}<div class="notice warn">{{icon "triangle-alert"}}<div>{{t "Hiện chưa có cách thanh toán nào được bật. Vui lòng quay lại sau."}}</div></div>{{end}}</fieldset>{{end}}
+
+{{define "dong"}}{{if .Dong}}<p class="muted small">{{tf "Trả bằng tiền Việt qua cổng trong nước: {amount}, theo tỷ giá của Gotreon." "amount" (money .Dong "VND")}}</p>{{end}}{{end}}
+
+{{define "order-state"}}{{$o := .Order}}{{$s := str $o.Status}}<section class="panel stack" id="order" aria-live="polite" {{if $o.Open}}hx-get="/orders/{{$o.Ref}}/status" hx-trigger="every 4s" hx-swap="outerHTML"{{end}}>
+<div class="row between"><h1 style="font-size:28px">{{if eq $s "pending"}}{{t "Đang chờ kết quả thanh toán"}}{{else if eq $s "paid"}}{{t "Đã nhận tiền, đang hoàn tất đơn"}}{{else if eq $s "failed"}}{{t "Thanh toán chưa thành công"}}{{else if eq $s "expired"}}{{t "Đơn đã hết hạn"}}{{else if eq $s "review"}}{{t "Đơn đang được kiểm tra"}}{{else if eq $s "refund_due"}}{{t "Đang hoàn tiền cho bạn"}}{{else}}{{t "Tiền đang trên đường về"}}{{end}}</h1>{{template "badge" dict "Group" "checkout" "Key" $o.Status}}</div>
+{{with $o.Reason}}<div class="notice {{if or (eq $s "failed") (eq $s "expired")}}bad{{else}}info{{end}}">{{icon "info"}}<div>{{t .}}</div></div>{{end}}
+<p class="muted">{{if eq $s "pending"}}{{tf "Chúng tôi đang chờ {name} xác nhận. Trang này tự cập nhật, bạn không cần tải lại." "name" .Provider}}{{else if eq $s "paid"}}{{t "Việc này thường chỉ mất vài giây."}}{{else if eq $s "failed"}}{{t "Bạn có thể thử lại hoặc chọn cách thanh toán khác."}}{{else if eq $s "expired"}}{{t "Nếu bạn đã trả tiền, đơn sẽ tự cập nhật khi cổng thanh toán báo về."}}{{else if eq $s "review"}}{{t "Đội ngũ Gotreon đang đối soát với cổng thanh toán. Bạn không cần trả lại lần nữa."}}{{else}}{{tf "Đơn không hoàn tất được nên {name} trả lại toàn bộ {amount} về nơi bạn đã thanh toán. Thời gian nhận tuỳ ngân hàng." "name" .Provider "amount" (money $o.Amount "VND")}}{{end}}</p>
+<dl class="facts"><dt>{{t "Nội dung"}}</dt><dd>{{$o.Description}}</dd><dt>{{t "Loại"}}</dt><dd>{{label "paykind" $o.Kind}}</dd><dt>{{t "Phương thức"}}</dt><dd>{{.Provider}}</dd><dt>{{t "Mã đơn"}}</dt><dd><code>{{$o.Ref}}</code></dd>{{if ne $o.Currency "VND"}}<dt>{{t "Giá trên trang"}}</dt><dd>{{money $o.Total $o.Currency}}</dd>{{end}}<dt class="total">{{t "Tổng cộng"}}</dt><dd class="total">{{money $o.Amount "VND"}}</dd></dl>
+<div class="row">{{if and (eq $s "pending") (not .Expired) $o.PayURL}}<a class="btn" href="{{$o.PayURL}}" hx-boost="false">{{icon "external-link"}}{{tf "Mở trang {name}" "name" .Provider}}</a>{{end}}{{if and $o.RetryURL (or (eq $s "pending") (eq $s "failed") (eq $s "expired") (eq $s "refunded"))}}<a class="btn {{if eq $s "pending"}}btn-secondary{{end}}" href="{{$o.RetryURL}}">{{if eq $s "pending"}}{{t "Chọn cách khác"}}{{else}}{{t "Thử lại"}}{{end}}</a>{{end}}{{if eq $s "review"}}<a class="btn btn-secondary" href="/support?category=billing&invoice={{$o.Ref}}">{{t "Liên hệ hỗ trợ"}}</a>{{end}}{{with .Creator}}<a class="btn btn-ghost" href="{{.URL}}">{{tf "Về trang {name}" "name" .Name}}</a>{{end}}</div></section>{{end}}
+
+{{define "card-fields"}}<div class="notice info">{{icon "info"}}<div><strong>{{t "Đây là cổng thanh toán thử nghiệm."}}</strong> {{t "Không có tiền thật nào bị trừ. Chỉ dùng số thẻ thử bên dưới."}}
+<div class="test-cards">{{range .TestCards}}<button type="button" class="chip" data-fill-card="{{.Number}}">{{.Number}} · {{t .Label}}</button>{{end}}</div></div></div>
+<label class="field"><span>{{t "Số thẻ"}}</span><input name="card" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" maxlength="23"></label>
+<div class="grid-3"><label class="field"><span>{{t "Tháng"}}</span><select name="exp_month">{{range seq 1 12}}<option value="{{.}}" {{if eq . 12}}selected{{end}}>{{printf "%02d" .}}</option>{{end}}</select></label>
+<label class="field"><span>{{t "Năm"}}</span><select name="exp_year">{{range $i, $y := years}}<option {{if eq $i 3}}selected{{end}}>{{$y}}</option>{{end}}</select></label>
+<label class="field"><span>CVC</span><input name="cvc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="123"></label></div>{{end}}
+
+{{define "address-fields"}}{{$a := .A}}<div class="grid-2"><label class="field"><span>{{t "Họ tên người nhận"}}</span><input name="full_name" autocomplete="name" value="{{with $a}}{{.FullName}}{{end}}"></label>
+<label class="field"><span>{{t "Điện thoại"}}</span><input name="phone" type="tel" autocomplete="tel" value="{{with $a}}{{.Phone}}{{end}}"></label></div>
+<label class="field"><span>{{t "Địa chỉ"}}</span><input name="line1" autocomplete="address-line1" value="{{with $a}}{{.Line1}}{{end}}"></label>
+<label class="field"><span>{{t "Căn hộ, toà nhà (không bắt buộc)"}}</span><input name="line2" autocomplete="address-line2" value="{{with $a}}{{.Line2}}{{end}}"></label>
+<div class="grid-2"><label class="field"><span>{{t "Quận, huyện hoặc thành phố"}}</span><input name="city" autocomplete="address-level2" value="{{with $a}}{{.City}}{{end}}"></label>
+<label class="field"><span>{{t "Tỉnh hoặc bang"}}</span><input name="region" autocomplete="address-level1" value="{{with $a}}{{.Region}}{{end}}"></label>
+<label class="field"><span>{{t "Mã bưu chính"}}</span><input name="postcode" autocomplete="postal-code" value="{{with $a}}{{.Postcode}}{{end}}"></label>
+<label class="field"><span>{{t "Quốc gia"}}</span><select name="country">{{range options "country"}}<option value="{{.Key}}" {{if $a}}{{if eq $a.Country .Key}}selected{{end}}{{end}}>{{.Label}}</option>{{end}}</select></label></div>{{end}}
+
+{{/* image field that stores a public URL; .Action is the upload endpoint */}}
+{{define "image-field"}}<div class="field"><span>{{.Label}}</span><div class="uploader {{.Class}}" data-upload="{{.Action}}?name={{.Name}}" data-single accept="image/*"><div class="upload-list" data-list>{{if .URL}}{{template "image-value" dict "Name" .Name "URL" .URL}}{{end}}</div>
+<label class="upload-drop">{{icon "image"}}<span>{{t "Chọn ảnh hoặc kéo vào đây"}}</span><input type="file" accept="image/*" class="sr"></label></div>{{with .Help}}<small>{{.}}</small>{{end}}</div>{{end}}
+
+{{define "image-value"}}<div class="upload-item" data-item><img src="{{.URL}}" alt=""><input type="hidden" name="{{.Name}}" value="{{.URL}}"><button type="button" class="btn-x" data-remove aria-label="{{t "Xoá ảnh"}}">{{icon "x"}}</button></div>{{end}}
+
+{{define "attached"}}<div class="upload-item" data-item>{{if eq .M.Kind "image"}}<img src="{{media .M}}" alt="{{.M.Alt}}">{{else if .M.PosterPath}}<img src="{{poster .M}}" alt="">{{else}}<span class="upload-icon">{{icon (index (dict "video" "video" "audio" "music" "file" "file") .M.Kind)}}</span>{{end}}<span class="upload-name">{{.M.Name}}<small>{{bytes .M.Size}}{{if .M.Duration}} · {{clock .M.Duration}}{{end}}</small></span><input type="hidden" name="{{.Name}}" value="{{.M.ID}}"><button type="button" class="btn-x" data-remove aria-label="{{t "Gỡ tệp"}}">{{icon "x"}}</button></div>{{end}}
+
+{{define "report-form"}}<h2>{{t "Báo cáo vi phạm"}}</h2><p class="muted">{{t "Báo cáo được gửi tới đội ngũ kiểm duyệt. Người bị báo cáo không biết ai đã gửi."}}</p>
+<form method="post" action="/report" hx-post="/report" hx-swap="none"><input type="hidden" name="type" value="{{.Type}}"><input type="hidden" name="id" value="{{.ID}}">
+<fieldset class="choices compact"><legend>{{t "Lý do"}}</legend>{{range $i, $r := options "reason"}}<label class="choice"><input type="radio" name="reason" value="{{$r.Key}}" {{if eq $i 0}}checked{{end}}><span>{{$r.Label}}</span></label>{{end}}</fieldset>
+<label class="field"><span>{{t "Chi tiết (không bắt buộc)"}}</span><textarea name="details" rows="3" maxlength="2000"></textarea></label>
+<div class="modal-actions"><button type="button" class="btn btn-secondary" data-close>{{t "Huỷ"}}</button><button class="btn btn-danger">{{t "Gửi báo cáo"}}</button></div></form>{{end}}
+
+{{define "suggest"}}{{if .Creators}}<p>{{t "Nhà sáng tạo"}}</p>{{range .Creators}}{{template "creator-row" .}}{{end}}{{end}}{{if .Posts}}<p>{{t "Bài viết"}}</p>{{range .Posts}}<a class="person-row" href="/p/{{.ID}}">{{icon "file-text"}}<span><strong class="clamp-1">{{or .Title .Teaser}}</strong><small>{{.Creator.Name}}</small></span></a>{{end}}{{end}}{{if .Q}}<a class="suggest-all" href="/search?q={{.Q}}">{{icon "search"}}{{tf "Tìm “{q}”" "q" .Q}}</a>{{end}}{{end}}
+
+{{define "notification-item"}}<a class="note {{if not .ReadAt}}unread{{end}}" href="/notifications/{{.ID}}">{{if .Actor}}{{template "avatar" dict "URL" .Actor.AvatarURL "Name" .Actor.DisplayName}}{{else}}<span class="avatar note-icon">{{icon "bell"}}</span>{{end}}<span><span class="note-text">{{notice .}}</span><small>{{ago .CreatedAt}}</small></span></a>{{end}}
+
+{{define "notification-panel"}}{{range .Items}}{{template "notification-item" .}}{{else}}<p class="muted center pad">{{t "Chưa có thông báo nào"}}</p>{{end}}{{end}}
+
+{{define "badges"}}<span class="count" id="badge-notes" hx-swap-oob="true" {{if not .Notes}}hidden{{end}}>{{.Notes}}</span><span class="count" id="badge-unread" hx-swap-oob="true" {{if not .Unread}}hidden{{end}}>{{.Unread}}</span>{{end}}
+
+{{define "niche-card"}}<a class="creator-card" href="/niches/{{.Slug}}"><span class="creator-cover" style="--accent:#176B55">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{end}}</span><span class="creator-card-body" style="padding-top:16px"><strong>#{{.Name}}</strong><span class="clamp-2">{{.Description}}</span><small>{{tf "{n} thành viên" "n" (num .MemberCount)}} · {{tf "{n} bài" "n" (num .PostCount)}}{{if ne .Status "active"}} · {{label "niche" .Status}}{{end}}</small></span></a>{{end}}
+
+{{define "product-tile"}}<article class="tile"><a class="tile-media" href="/shop/{{.ID}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{else}}<span class="tile-blank" style="--accent:#176B55">{{kindicon .Kind}}</span>{{end}}<span class="tile-kind">{{kindicon .Kind}}{{label "product" .Kind}}</span></a><h3 class="clamp-2"><a href="/shop/{{.ID}}">{{.Title}}</a></h3><p class="tile-meta">{{with .Creator}}{{.Name}} · {{end}}{{if .Creator}}<strong>{{money .PriceMinor .Creator.Currency}}</strong>{{end}}</p></article>{{end}}
+
+{{define "gift-quote"}}{{$cur := .Creator.Currency}}{{with .Quote}}<div class="row between"><strong>{{.Tier.Name}}</strong><span class="muted">{{tf "{n} tháng" "n" .Months}}</span></div>
+<dl class="facts"><dt>{{t "Giá quà"}}</dt><dd>{{money .Price $cur}}</dd>{{if .Tax}}<dt>{{.TaxName}}</dt><dd>{{money .Tax $cur}}</dd>{{end}}<dt class="total">{{t "Trả hôm nay"}}</dt><dd class="total">{{money .Total $cur}}</dd></dl>{{end}}{{template "dong" .}}{{end}}
+
+{{define "quote"}}{{$cur := .Creator.Currency}}{{with .Quote}}<div class="row between"><strong>{{.Tier.Name}}</strong><span class="muted">{{label "cadence" (str .Cadence)}}</span></div>
+<dl class="facts"><dt>{{t "Giá gói"}}</dt><dd>{{money .Price $cur}} / {{label "per" (str .Cadence)}}</dd>
+{{if .Discount}}<dt>{{with .Promotion}}{{.Title}}{{else}}{{t "Giảm giá"}}{{end}}</dt><dd>-{{money .Discount $cur}}</dd>{{end}}
+{{if .Credit}}<dt>{{t "Trừ phần đã trả kỳ này"}}</dt><dd>-{{money .Credit $cur}}</dd>{{end}}
+{{if .Tax}}<dt>{{.TaxName}}</dt><dd>{{money .Tax $cur}}</dd>{{end}}
+<dt class="total">{{t "Trả hôm nay"}}</dt><dd class="total">{{money .Total $cur}}</dd></dl>
+{{if .TrialDays}}<div class="notice ok">{{icon "clock"}}<div>{{tf "Dùng thử {n} ngày. Từ {date} sẽ thu {amount}, chưa gồm thuế." "n" .TrialDays "date" (date .RenewsAt) "amount" (money .RenewsFor $cur)}}</div></div>
+{{else if .Downgrade}}<div class="notice info">{{icon "info"}}<div>{{tf "Bạn giữ hạng hiện tại tới {date}, sau đó chuyển sang hạng này." "date" (date .RenewsAt)}}</div></div>
+{{else}}<p class="muted small">{{tf "Gia hạn ngày {date} với giá {amount}, chưa gồm thuế." "date" (date .RenewsAt) "amount" (money .RenewsFor $cur)}}{{if .DiscountLeft}} {{tf "Ưu đãi còn áp dụng {n} kỳ nữa." "n" .DiscountLeft}}{{end}}</p>{{end}}{{end}}{{template "dong" .}}{{end}}
+
+{{define "item-quote"}}{{with .Item}}<div class="row"><span class="thumb">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" style="height:100%;object-fit:cover">{{else}}{{icon "shopping-bag"}}{{end}}</span><strong class="grow">{{.Title}}</strong></div><dl class="facts"><dt>{{t "Giá"}}</dt><dd>{{money .Price .Creator.Currency}}</dd>{{if .Discount}}<dt>{{if .MemberPrice}}{{t "Ưu đãi thành viên"}}{{else}}{{with .Promotion}}{{.Title}}{{else}}{{t "Giảm giá"}}{{end}}{{end}}</dt><dd>-{{money .Discount .Creator.Currency}}</dd>{{end}}{{if .Tax}}<dt>{{.TaxName}}</dt><dd>{{money .Tax .Creator.Currency}}</dd>{{end}}<dt class="total">{{t "Tổng cộng"}}</dt><dd class="total">{{money .Total .Creator.Currency}}</dd></dl>{{end}}{{template "dong" .}}{{end}}
+
+{{define "ticket-messages"}}{{range .Ticket.Messages}}<article class="panel {{if .Internal}}lime{{else if .IsStaff}}mint{{end}}"><p class="row small"><strong>{{if .IsStaff}}{{t "Đội hỗ trợ"}}{{with .User}} · {{.DisplayName}}{{end}}{{else}}{{with .User}}{{.DisplayName}}{{end}}{{end}}</strong>{{if .Internal}}<span class="badge gold">{{t "Ghi chú nội bộ"}}</span>{{end}}<span class="muted">{{datetime .CreatedAt}}</span></p><div style="margin-top:8px">{{para .Body}}</div></article>{{end}}{{end}}
+
+{{define "providers"}}{{if .Providers}}<div class="stack-sm">{{$next := .Next}}{{range .Providers}}<a class="btn btn-secondary btn-block" href="/auth/{{.Key}}{{if $next}}?next={{$next}}{{end}}" hx-boost="false">{{tf "Tiếp tục với {name}" "name" .Label}}</a>{{end}}</div><p class="or">{{t "hoặc"}}</p>{{end}}{{end}}
+
+{{define "settings-open"}}<div class="page-head"><h1>{{t "Cài đặt"}}</h1></div><div class="settings"><nav class="settings-nav" aria-label="{{t "Mục cài đặt"}}">{{$s := .Section}}
+<a href="/settings" {{if eq $s "profile"}}aria-current="page"{{end}}>{{icon "user"}}{{t "Hồ sơ"}}</a><a href="/settings/memberships" {{if or (hasPrefix $s "membership") (eq $s "cancel")}}aria-current="page"{{end}}>{{icon "hand-heart"}}{{t "Gói thành viên"}}</a><a href="/settings/billing" {{if eq $s "billing"}}aria-current="page"{{end}}>{{icon "credit-card"}}{{t "Thanh toán"}}</a><a href="/settings/addresses" {{if eq $s "addresses"}}aria-current="page"{{end}}>{{icon "map-pin"}}{{t "Địa chỉ"}}</a><a href="/settings/notifications" {{if eq $s "notifications"}}aria-current="page"{{end}}>{{icon "bell"}}{{t "Thông báo"}}</a><a href="/settings/security" {{if or (eq $s "security") (eq $s "2fa")}}aria-current="page"{{end}}>{{icon "shield-check"}}{{t "Bảo mật"}}</a><a href="/settings/privacy" {{if eq $s "privacy"}}aria-current="page"{{end}}>{{icon "eye-off"}}{{t "Riêng tư"}}</a><a href="/settings/referrals" {{if eq $s "referrals"}}aria-current="page"{{end}}>{{icon "user-plus"}}{{t "Giới thiệu"}}</a></nav><div class="stack">{{end}}
+{{define "settings-close"}}</div></div>{{end}}

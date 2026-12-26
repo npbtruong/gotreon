@@ -1,0 +1,66 @@
+{{define "head"}}<!doctype html>
+<html lang="{{locale}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{.Title}} · {{.Site.Name}}</title>
+{{with .Description}}<meta name="description" content="{{truncate 160 (plain .)}}">
+<meta property="og:description" content="{{truncate 160 (plain .)}}">{{end}}
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:site_name" content="{{.Site.Name}}">
+{{with .Image}}<meta property="og:image" content="{{$.BaseURL}}{{.}}"><meta name="twitter:card" content="summary_large_image">{{end}}
+<meta name="theme-color" content="#176B55">
+<meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"scrollBehavior":"instant","responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
+<link rel="icon" href="{{asset "img/logo.svg"}}" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/static/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "css/trix.css"}}">
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
+<script src="{{asset "js/htmx.min.js"}}" defer></script>
+<script src="{{asset "js/htmx-sse.min.js"}}" defer></script>
+<script src="{{asset "js/trix.min.js"}}" defer></script>
+<script src="{{asset "js/app.js"}}" defer></script>
+<script src="{{asset "js/tour.js"}}" defer></script>
+</head>{{end}}
+
+{{define "foot"}}
+<div id="toasts" class="toasts" role="status" aria-live="polite">{{with .Flash}}<div class="toast {{.Kind}}" data-toast>{{icon (index (dict "success" "circle-check" "error" "triangle-alert" "info" "info") .Kind)}}<span>{{.Text}}</span><button type="button" class="btn-x" data-dismiss aria-label="{{t "Đóng"}}">{{icon "x"}}</button></div>{{end}}</div>
+<dialog id="modal" class="modal" aria-label="{{t "Hộp thoại"}}"><div id="modal-body"></div></dialog>
+<dialog id="confirm" class="modal modal-sm" aria-labelledby="confirm-text"><p id="confirm-text" class="confirm-text"></p><div class="modal-actions"><button type="button" class="btn btn-secondary" data-close>{{t "Quay lại"}}</button><button type="button" class="btn" id="confirm-ok">{{t "Đồng ý"}}</button></div></dialog>
+<div id="progress" aria-hidden="true"></div>
+{{end}}
+
+{{define "notices"}}
+{{if .Impersonating}}<div class="notice-bar warn"><span>{{icon "eye"}} {{tf "Bạn đang xem trang với tư cách {name}. Chế độ này chỉ đọc." "name" .Me.DisplayName}}</span><form method="post" action="/impersonation/stop"><button class="btn btn-sm btn-secondary">{{t "Thoát"}}</button></form></div>{{end}}
+{{if and .Me (not .Me.IsVerified) (not .Impersonating)}}<div class="notice-bar info"><span>{{icon "mail"}} {{t "Hãy xác minh email để bình luận, thanh toán và mở trang sáng tạo."}}</span><form method="post" action="/settings/verify-email"><button class="btn btn-sm btn-secondary">{{t "Gửi lại email"}}</button></form></div>{{end}}
+{{range .News}}<div class="notice-bar {{.Level}}" data-news="{{.ID}}"><span>{{icon "megaphone"}} <strong>{{.Title}}</strong> {{.Body}} {{if .LinkURL}}<a href="{{.LinkURL}}">{{t "Xem thêm"}}</a>{{end}}</span><button type="button" class="btn-x" data-dismiss-news aria-label="{{t "Đóng"}}">{{icon "x"}}</button></div>{{end}}
+{{end}}
+
+{{define "badge-sync"}}{{if .Me}}<span id="badge-sync" hx-get="/notifications/badge" hx-trigger="sse:notification, sse:message" hx-swap="none" hidden></span>{{end}}{{end}}
+
+{{define "logo"}}<a class="logo" href="{{if .Me}}/home{{else}}/{{end}}" aria-label="{{.Site.Name}}"><img src="{{asset "img/logo.svg"}}" width="32" height="32" alt=""><span>{{.Site.Name}}</span></a>{{end}}
+
+{{define "bells"}}
+<a class="btn-icon has-count" href="/messages" aria-label="{{t "Tin nhắn"}}">{{icon "message-circle"}}<span class="count" id="badge-unread" {{if not .Unread}}hidden{{end}}>{{.Unread}}</span></a>
+<details class="menu menu-right" data-menu><summary class="btn-icon has-count" aria-label="{{t "Thông báo"}}">{{icon "bell"}}<span class="count" id="badge-notes" {{if not .Notes}}hidden{{end}}>{{.Notes}}</span></summary>
+<div class="menu-panel menu-wide"><div class="menu-head"><strong>{{t "Thông báo"}}</strong><a href="/notifications">{{t "Xem tất cả"}}</a></div><div hx-get="/notifications/panel" hx-trigger="toggle from:closest details" hx-swap="innerHTML"><div class="skeleton-list"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div></div></div></details>
+{{end}}
+
+{{define "account-menu"}}
+<details class="menu menu-right" data-menu><summary class="avatar-button" aria-label="{{t "Tài khoản"}}">{{template "avatar" dict "URL" .Me.AvatarURL "Name" .Me.DisplayName}}</summary>
+<div class="menu-panel">
+<div class="menu-user"><strong>{{.Me.DisplayName}}</strong><small>@{{.Me.Username}}</small></div>
+<a href="/u/{{.Me.Username}}">{{icon "user"}}{{t "Hồ sơ của tôi"}}</a>
+<a href="/settings/memberships">{{icon "hand-heart"}}{{t "Gói thành viên"}}</a>
+<a href="/library">{{icon "library"}}{{t "Thư viện"}}</a>
+<a href="/settings">{{icon "settings"}}{{t "Cài đặt"}}</a>
+<hr>
+{{if .Pages}}<a href="/studio">{{icon "layout-dashboard"}}{{t "Studio sáng tạo"}}</a>{{else}}<a href="/create">{{icon "sparkles"}}{{t "Mở trang sáng tạo"}}</a>{{end}}
+{{if and .Me.IsStaff (not .Impersonating)}}<a href="{{.Me.AdminHome}}">{{icon "shield-check"}}{{t "Quản trị"}}</a>{{end}}
+<hr>
+{{with .Tour}}{{if ne .Key "fan"}}<a href="{{.Home}}#take-tour">{{icon "compass"}}{{t "Tour tổng quan"}}</a>{{end}}{{end}}
+<a href="/help">{{icon "circle-help"}}{{t "Trợ giúp"}}</a>
+{{range .Locales}}{{if ne .Code (locale)}}<a href="/locale/{{.Code}}" hx-boost="false">{{icon "languages"}}{{.Name}}</a>{{end}}{{end}}
+<form method="post" action="/logout" hx-boost="false"><button>{{icon "log-out"}}{{t "Đăng xuất"}}</button></form>
+</div></details>
+{{end}}

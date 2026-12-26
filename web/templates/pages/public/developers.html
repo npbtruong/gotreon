@@ -1,0 +1,29 @@
+{{define "content"}}<div class="medium stack-lg"><div><h1>{{t "Nhà phát triển"}}</h1><p class="muted">{{t "API JSON phiên bản 1, OAuth 2.0 và webhook để nối Gotreon với công cụ của bạn."}}</p></div>
+{{with .NewToken}}<div class="notice ok">{{icon "key"}}<div><strong>{{t "Lưu mã này ngay. Nó chỉ hiện một lần."}}</strong><div class="copy mt"><input readonly value="{{.}}" aria-label="Token"><button type="button" class="btn btn-secondary" data-copy="{{.}}">{{t "Sao chép"}}</button></div></div></div>{{end}}
+{{if .NewClient}}<div class="notice ok">{{icon "key"}}<div><strong>{{t "Lưu khoá bí mật ngay. Nó chỉ hiện một lần."}}</strong><p class="code mt">client_id: {{.NewClient.ClientID}}
+client_secret: {{.NewSecret}}</p></div></div>{{end}}
+<section class="panel"><header><h2>{{t "Mã truy cập cá nhân"}}</h2><p>{{t "Dùng cho script của riêng bạn. Mã có quyền trên các trang bạn quản lý."}}</p></header><div class="list">{{range .Tokens}}<div>{{icon "key-round"}}<span class="grow"><strong>{{.Name}}</strong>{{if .Client}} · {{.Client.Name}}{{end}}<small>{{.Prefix}}… · {{join ", " .Scopes}}{{if .LastUsedAt}} · {{tf "dùng lần cuối {time}" "time" (ago .LastUsedAt)}}{{end}}</small></span><form method="post" action="/developers/tokens/{{.ID}}/revoke" data-confirm="{{t "Thu hồi mã này? Ứng dụng đang dùng sẽ ngừng hoạt động."}}"><button class="btn btn-danger-soft btn-sm">{{t "Thu hồi"}}</button></form></div>{{else}}<p class="muted">{{t "Chưa có mã nào."}}</p>{{end}}</div>
+<details class="more mt"><summary>{{t "Tạo mã mới"}}</summary><form class="form" method="post" action="/developers/tokens" hx-boost="false"><label class="field"><span>{{t "Tên"}}</span><input name="name" required maxlength="60"></label><fieldset class="checks cols"><legend>{{t "Quyền"}}</legend>{{range options "scope"}}<label class="check"><input type="checkbox" name="scopes" value="{{.Key}}"><span>{{.Label}}<br><small class="muted">{{.Key}}</small></span></label>{{end}}</fieldset><button class="btn">{{t "Tạo mã"}}</button></form></details></section>
+<section class="panel"><header><h2>{{t "Ứng dụng OAuth"}}</h2><p>{{t "Cho phép người khác đăng nhập và cấp quyền cho ứng dụng của bạn."}}</p></header><div class="list">{{range .Clients}}<div>{{icon "plug"}}<span class="grow"><strong>{{.Name}}</strong>{{if not .Active}} <span class="badge bad">{{t "Bị khoá"}}</span>{{end}}<small>{{.ClientID}}</small><small>{{join ", " .RedirectURIs}}</small></span><form method="post" action="/developers/clients/{{.ID}}/delete" data-confirm="{{t "Xoá ứng dụng này và thu hồi mọi mã đã cấp?"}}"><button class="btn btn-danger-soft btn-sm">{{t "Xoá"}}</button></form></div>{{else}}<p class="muted">{{t "Chưa có ứng dụng nào."}}</p>{{end}}</div>
+<details class="more mt"><summary>{{t "Đăng ký ứng dụng"}}</summary><form class="form" method="post" action="/developers/clients" hx-boost="false"><label class="field"><span>{{t "Tên"}}</span><input name="name" required maxlength="60"></label><label class="field"><span>{{t "Mô tả"}}</span><input name="description" maxlength="200"></label><label class="field"><span>{{t "Địa chỉ chuyển hướng, mỗi dòng một địa chỉ"}}</span><textarea name="redirect_uris" rows="2" required placeholder="https://example.com/callback"></textarea></label><button class="btn">{{t "Đăng ký"}}</button></form></details></section>
+<section class="panel"><header><h2>{{t "Tham chiếu nhanh"}}</h2></header><pre class="code">curl -H "Authorization: Bearer &lt;token&gt;" {{.BaseURL}}/api/v1/identity
+
+GET    /api/v1/identity
+GET    /api/v1/identity/memberships
+GET    /api/v1/campaigns
+GET    /api/v1/campaigns/{id}
+GET    /api/v1/campaigns/{id}/members?page=1&amp;kind=paid
+GET    /api/v1/members/{id}
+GET    /api/v1/campaigns/{id}/posts
+GET    /api/v1/posts/{id}
+GET    /api/v1/campaigns/{id}/webhooks
+POST   /api/v1/campaigns/{id}/webhooks
+PATCH  /api/v1/campaigns/{id}/webhooks/{hook}
+DELETE /api/v1/campaigns/{id}/webhooks/{hook}
+
+GET    /oauth/authorize?response_type=code&amp;client_id=…&amp;redirect_uri=…&amp;scope=identity&amp;state=…
+POST   /oauth/token</pre><p class="muted small mt">{{t "Giới hạn 120 yêu cầu mỗi phút cho một mã. Webhook có chữ ký HMAC-SHA256 trong tiêu đề X-Gotreon-Signature."}}</p></section></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Dành cho người biết lập trình") "Text" (t "Dùng khi bạn muốn chương trình của mình đọc dữ liệu trên Gotreon. Nếu không lập trình, bạn không cần trang này.")}}
+{{template "tour-step" dict "At" "details:has(form[action='/developers/tokens'])" "Title" (t "Cách bắt đầu nhanh nhất") "Text" (t "Tạo một mã, chỉ đánh dấu những quyền bạn cần, rồi chạy thử lệnh đầu tiên ở khung Tham chiếu nhanh.")}}
+{{end}}

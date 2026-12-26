@@ -1,0 +1,1 @@
+{{define "content"}}<div class="auth-card center"><h1>{{t "Đăng nhập vào Gotreon"}}</h1><p>{{t "Bấm nút bên dưới để hoàn tất."}}</p><form method="post" action="/auth/magic"><input type="hidden" name="token" value="{{.Token}}"><button class="btn btn-lg btn-block">{{t "Đăng nhập"}}</button></form></div>{{end}}

@@ -1,0 +1,11 @@
+{{define "content"}}<div class="page-head"><h1>{{if .Q}}{{tf "Kết quả cho “{q}”" "q" .Q}}{{else}}{{t "Tìm kiếm"}}{{end}}</h1></div>
+<form class="input-row" action="/search" role="search"><input type="search" name="q" value="{{.Q}}" aria-label="{{t "Tìm kiếm"}}" placeholder="{{t "Tên nhà sáng tạo, bài viết, chủ đề"}}" {{if not .Q}}autofocus{{end}}><input type="hidden" name="type" value="{{.Tab}}"><button class="btn">{{icon "search"}}{{t "Tìm"}}</button></form>
+{{if .Q}}<nav class="tabs mt" style="margin-bottom:24px">{{$q := .Query}}{{$tab := .Tab}}<a href="{{query $q "type" "" "page" ""}}" {{if not $tab}}aria-current="page"{{end}}>{{t "Nhà sáng tạo"}}</a><a href="{{query $q "type" "posts" "page" ""}}" {{if eq $tab "posts"}}aria-current="page"{{end}}>{{t "Bài viết"}}</a>{{if .On.niches}}<a href="{{query $q "type" "niches" "page" ""}}" {{if eq $tab "niches"}}aria-current="page"{{end}}>{{t "Cộng đồng"}}</a>{{end}}</nav>
+{{if eq .Tab "posts"}}<div class="tiles">{{range .Posts.Items}}{{template "post-tile" .}}{{end}}</div>{{if not .Posts.Items}}{{template "no-results" .}}{{end}}{{template "pager" dict "Page" .Posts "Query" .Query}}
+{{else if eq .Tab "niches"}}<div class="creators">{{range .Niches.Items}}{{template "niche-card" .}}{{end}}</div>{{if not .Niches.Items}}{{template "no-results" .}}{{end}}{{template "pager" dict "Page" .Niches "Query" .Query}}
+{{else}}<div class="creators">{{range .Creators.Items}}{{template "creator-card" .}}{{end}}</div>{{if not .Creators.Items}}{{template "no-results" .}}{{end}}{{template "pager" dict "Page" .Creators "Query" .Query}}{{end}}
+{{else}}<h2 class="mt">{{t "Thẻ được dùng nhiều"}}</h2><div class="chips mt">{{range .Tags}}<a class="chip" href="/explore?tag={{.Slug}}">#{{.Name}}</a>{{end}}</div>{{end}}{{end}}
+{{define "no-results"}}{{template "empty" dict "Icon" "search" "Title" (t "Không tìm thấy kết quả") "Text" (t "Kiểm tra chính tả hoặc thử từ khoá ngắn hơn.")}}{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Tìm theo tên hoặc nội dung") "Text" (t "Gõ không dấu vẫn tìm được. Kết quả chia theo nhà sáng tạo, bài viết và cộng đồng.")}}
+{{end}}

@@ -1,0 +1,4 @@
+{{define "content"}}<div class="narrow panel stack center" style="justify-items:center;margin-top:32px">{{with .Invite}}{{template "avatar" dict "URL" .Creator.AvatarURL "Name" .Creator.Name "Class" "lg square"}}<h1>{{tf "Tham gia nhóm quản lý {name}" "name" .Creator.Name}}</h1><p class="muted">{{label "team" .Role}}: {{label "teamhelp" .Role}}</p>{{end}}<form method="post" action="/invite/{{.Token}}"><button class="btn btn-lg">{{t "Nhận lời mời"}}</button></form></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Lời mời quản lý một trang") "Text" (t "Nhận lời thì bạn vào được Studio của trang này bằng tài khoản của mình. Vai trò ghi ở trên cho biết bạn được làm gì.")}}
+{{end}}

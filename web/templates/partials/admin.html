@@ -1,0 +1,7 @@
+{{/* Shared pieces of the back office. */}}
+{{define "tabs"}}{{$cur := .Current}}{{$name := .Name}}<nav class="tabs" style="padding:0 12px">{{if .All}}<a href="?" {{if not $cur}}aria-current="page"{{end}}>{{.All}}</a>{{end}}{{range options .Group}}<a href="?{{$name}}={{.Key}}" {{if eq $cur .Key}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+{{define "find"}}<input type="search" name="q" value="{{.Q}}" placeholder="{{.Hint}}" aria-label="{{.Hint}}">{{end}}
+{{define "user-cell"}}{{if .}}<a class="person" href="/admin/users/{{.ID}}">{{template "avatar" dict "URL" .AvatarURL "Name" .DisplayName "Class" "sm"}}<span><strong>{{.DisplayName}}</strong><small>{{.Email}}</small></span></a>{{else}}<span class="muted">–</span>{{end}}{{end}}
+{{define "creator-cell"}}{{if .}}<a class="person" href="/admin/creators/{{.ID}}">{{template "avatar" dict "URL" .AvatarURL "Name" .Name "Class" "sm square"}}<span><strong>{{.Name}}</strong><small>/{{.Slug}}</small></span></a>{{else}}<span class="muted">–</span>{{end}}{{end}}
+{{define "select"}}<select name="{{.Name}}" {{if .Auto}}data-autosubmit{{end}} aria-label="{{.Label}}">{{if .All}}<option value="">{{.All}}</option>{{end}}{{$v := str .Value}}{{range options .Group}}<option value="{{.Key}}" {{if eq $v .Key}}selected{{end}}>{{.Label}}</option>{{end}}</select>{{end}}
+{{define "none"}}<div class="empty">{{icon "inbox"}}<h3>{{t "Không có mục nào"}}</h3></div>{{end}}

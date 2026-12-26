@@ -1,0 +1,5 @@
+{{define "content"}}<div class="narrow"><div class="page-head"><h1>{{t "Thông báo"}}</h1><form method="post" action="/notifications/read"><button class="btn btn-secondary btn-sm">{{icon "check"}}{{t "Đánh dấu đã đọc"}}</button></form></div><nav class="chips" style="margin-bottom:16px"><a class="chip" href="/notifications" {{if not .Group}}aria-current="true"{{end}}>{{t "Tất cả"}}</a>{{$g := .Group}}{{range options "notegroup"}}<a class="chip" href="/notifications?group={{.Key}}" {{if eq $g .Key}}aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>
+<div class="card" style="padding:8px">{{range .List.Items}}{{template "notification-item" .}}{{else}}{{template "empty" dict "Icon" "bell" "Title" (t "Chưa có thông báo nào")}}{{end}}</div>{{template "pager" dict "Page" .List "Query" .Query}}<p class="center mt"><a href="/settings/notifications">{{t "Chọn loại thông báo muốn nhận"}}</a></p></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Những việc vừa xảy ra") "Text" (t "Bấm vào một dòng để tới đúng bài hoặc tin nhắn đó. Nhận quá nhiều thì bấm dòng ở cuối trang để tắt bớt.")}}
+{{end}}

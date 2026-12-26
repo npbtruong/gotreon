@@ -1,0 +1,6 @@
+{{define "content"}}<div class="medium stack-lg"><section class="panel dark center" style="padding:48px 24px"><h1>{{t "Chúng tôi giúp gì được cho bạn?"}}</h1><form class="input-row mt" action="/help" style="max-width:520px;margin-inline:auto"><input type="search" name="q" value="{{.Q}}" placeholder="{{t "Hoàn tiền, huỷ gói, rút tiền"}}" aria-label="{{t "Tìm bài trợ giúp"}}"><button class="btn btn-accent">{{t "Tìm"}}</button></form></section>
+{{range .Sections}}<section><h2>{{t .Name}}</h2><div class="grid-2 mt">{{range .Items}}<a class="card pad" href="/help/{{.Slug}}" style="color:inherit"><strong>{{.Title}}</strong><p class="muted small clamp-2">{{.Excerpt}}</p></a>{{end}}</div></section>{{else}}{{template "empty" dict "Icon" "book-open" "Title" (t "Không có bài phù hợp")}}{{end}}
+<section class="panel mint row between"><div><h2>{{t "Vẫn cần trợ giúp?"}}</h2><p class="muted">{{t "Gửi yêu cầu, đội ngũ sẽ trả lời qua trang hỗ trợ và email."}}</p></div><a class="btn" href="/support">{{t "Liên hệ hỗ trợ"}}</a></section></div>{{end}}
+{{define "guide"}}
+{{template "page-about" dict "Title" (t "Tìm câu trả lời") "Text" (t "Gõ điều bạn cần vào ô tìm, hoặc mở bài theo từng nhóm. Vẫn chưa rõ thì bấm Liên hệ hỗ trợ ở cuối trang.")}}
+{{end}}

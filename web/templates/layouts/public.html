@@ -1,0 +1,53 @@
+{{define "layout-public"}}{{template "head" .}}
+<body hx-boost="true">
+<div class="site"{{if .Me}} hx-ext="sse" sse-connect="/events{{with .Stream}}?{{.}}{{end}}"{{end}}>{{template "badge-sync" .}}
+<a class="skip" href="#main">{{t "Bỏ qua tới nội dung"}}</a>
+{{with .Banner}}<div class="banner">{{.}}</div>{{end}}
+{{template "notices" .}}
+<header class="topbar"><div class="topbar-in">
+{{template "logo" .}}
+<nav class="topnav" aria-label="{{t "Điều hướng chính"}}">
+{{if .Me}}<a href="/home" {{if eq .Path "/home"}}aria-current="page"{{end}}>{{t "Trang chủ"}}</a>{{end}}
+<a href="/explore" {{if hasPrefix .Path "/explore"}}aria-current="page"{{end}}>{{t "Khám phá"}}</a>
+{{if .On.quips}}<a href="/quips" {{if hasPrefix .Path "/quips"}}aria-current="page"{{end}}>{{t "Bài ngắn"}}</a>{{end}}
+{{if .On.niches}}<a href="/niches" {{if hasPrefix .Path "/niches"}}aria-current="page"{{end}}>{{t "Cộng đồng"}}</a>{{end}}
+{{if .Me}}{{if .On.chats}}<a href="/chats" {{if hasPrefix .Path "/chats"}}aria-current="page"{{end}}>{{t "Phòng chat"}}</a>{{end}}{{else}}<a href="/pricing" {{if eq .Path "/pricing"}}aria-current="page"{{end}}>{{t "Phí dịch vụ"}}</a>{{end}}
+</nav>
+<form class="searchbox" action="/search" role="search" data-suggest>
+{{icon "search"}}<input type="search" name="q" value="{{.Q}}" placeholder="{{t "Tìm nhà sáng tạo, bài viết"}}" aria-label="{{t "Tìm kiếm"}}" autocomplete="off" hx-get="/search/suggest" hx-trigger="input changed delay:250ms" hx-target="#suggest" hx-swap="innerHTML" hx-sync="this:replace">
+<div id="suggest" class="suggest"></div></form>
+<div class="topbar-end">
+<a class="btn-icon only-mobile" href="/search" aria-label="{{t "Tìm kiếm"}}">{{icon "search"}}</a>
+{{if .Me}}{{template "bells" .}}
+<a class="btn btn-secondary btn-sm only-desktop" href="{{if .Pages}}/studio{{else}}/create{{end}}">{{if .Pages}}{{t "Studio"}}{{else}}{{t "Mở trang sáng tạo"}}{{end}}</a>
+{{template "account-menu" .}}
+{{else}}<a class="btn btn-ghost btn-sm" href="/login">{{t "Đăng nhập"}}</a><a class="btn btn-sm" href="/register">{{t "Tạo tài khoản"}}</a>{{end}}
+</div></div></header>
+<main id="main" class="main">{{.Main}}</main>
+<footer class="footer"><div class="footer-in">
+<div class="footer-brand">{{template "logo" .}}<p>{{t .Site.Tagline}}</p>
+<div class="row">{{range .Locales}}<a href="/locale/{{.Code}}" hx-boost="false" {{if eq .Code (locale)}}aria-current="true"{{end}}>{{.Name}}</a>{{end}}</div></div>
+<div><h2>{{t "Người hâm mộ"}}</h2><a href="/explore">{{t "Khám phá"}}</a>{{if .On.quips}}<a href="/quips">{{t "Bài ngắn"}}</a>{{end}}<a href="/gift">{{t "Nhận quà tặng"}}</a><a href="/help">{{t "Trung tâm trợ giúp"}}</a>{{with .Tour}}<a href="{{.Home}}#take-tour">{{t "Tour tổng quan"}}</a>{{end}}</div>
+<div><h2>{{t "Nhà sáng tạo"}}</h2><a href="/create">{{t "Mở trang sáng tạo"}}</a><a href="/pricing">{{t "Phí dịch vụ"}}</a><a href="/news">{{t "Tin tức"}}</a>{{if .On.public_api}}<a href="/developers">{{t "Nhà phát triển"}}</a>{{end}}</div>
+<div><h2>{{.Site.Name}}</h2><a href="/about">{{t "Giới thiệu"}}</a><a href="/guidelines">{{t "Tiêu chuẩn cộng đồng"}}</a><a href="/terms">{{t "Điều khoản"}}</a><a href="/privacy">{{t "Quyền riêng tư"}}</a></div>
+</div></footer>
+{{if .Me}}<nav class="tabbar" aria-label="{{t "Điều hướng nhanh"}}">
+<a href="/home" {{if eq .Path "/home"}}aria-current="page"{{end}}>{{icon "house"}}<span>{{t "Trang chủ"}}</span></a>
+<a href="/explore" {{if hasPrefix .Path "/explore"}}aria-current="page"{{end}}>{{icon "compass"}}<span>{{t "Khám phá"}}</span></a>
+{{if .On.chats}}<a href="/chats" {{if hasPrefix .Path "/chats"}}aria-current="page"{{end}}>{{icon "messages-square"}}<span>{{t "Chat"}}</span></a>{{end}}
+<a href="/library" {{if hasPrefix .Path "/library"}}aria-current="page"{{end}}>{{icon "library"}}<span>{{t "Thư viện"}}</span></a>
+{{if .Pages}}<a href="/studio">{{icon "layout-dashboard"}}<span>{{t "Studio"}}</span></a>{{else if .On.quips}}<a href="/quips" {{if hasPrefix .Path "/quips"}}aria-current="page"{{end}}>{{icon "zap"}}<span>{{t "Bài ngắn"}}</span></a>{{end}}
+</nav>{{end}}
+</div>
+{{template "page-guide" .}}
+{{template "tour" .}}
+{{template "foot" .}}
+</body></html>{{end}}
+
+{{define "layout-auth"}}{{template "head" .}}
+<body hx-boost="true">
+<div class="auth"><header class="auth-top">{{template "logo" .}}{{if .Me}}<a class="btn btn-ghost btn-sm" href="/home">{{t "Trang chủ"}}</a>{{else}}<a class="btn btn-ghost btn-sm" href="/help">{{t "Trợ giúp"}}</a>{{end}}</header>
+<main id="main" class="auth-main">{{.Main}}</main></div>
+{{template "foot" .}}</body></html>{{end}}
+
+{{define "layout-bare"}}{{template "head" .}}<body>{{.Main}}</body></html>{{end}}

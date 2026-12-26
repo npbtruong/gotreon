@@ -1,7 +1,8 @@
 {{define "head"}}<!doctype html>
-<html lang="{{locale}}">
+<html lang="{{locale}}"{{with .Zone}} data-zone="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
+<script src="{{asset "js/zone.js"}}"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{.Title}} · {{.Site.Name}}</title>
 {{with .Description}}<meta name="description" content="{{truncate 160 (plain .)}}">

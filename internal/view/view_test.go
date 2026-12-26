@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/i18n"
 	"github.com/npbtruong/gotreon/web"
 )
@@ -20,6 +21,11 @@ func TestTemplatesAreConsistent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	set, give, err := r.borrow(Reader{"vi", domain.HomeZone}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer give()
 	checks := []struct {
 		what    string
 		pattern *regexp.Regexp
@@ -52,11 +58,7 @@ func TestTemplatesAreConsistent(t *testing.T) {
 			used = append(used, []string{"", "content"})
 		}
 		for _, m := range append(used, regexp.MustCompile(`{{template "([^"]+)"`).FindAllStringSubmatch(string(raw), -1)...) {
-			set, name, err := r.lookup("vi", page, m[1])
-			if err != nil {
-				t.Fatal(err)
-			}
-			if set.Lookup(name) == nil {
+			if set.Lookup(set.name(page, m[1])) == nil {
 				t.Errorf("%s: unknown partial %q", path, m[1])
 			}
 		}

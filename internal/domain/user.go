@@ -26,6 +26,8 @@ type User struct {
 	Bio             string     `json:"bio"`
 	Country         string     `gorm:"size:2;default:VN" json:"country"`
 	Locale          string     `gorm:"size:5;default:vi" json:"locale"`
+	Timezone        string     `gorm:"not null;default:''" json:"timezone"` // IANA name, empty until a device told it
+	TimezoneFixed   bool       `gorm:"not null;default:false" json:"-"`     // chosen by hand: do not follow the device
 	Status          UserStatus `gorm:"index;not null;default:active" json:"-"`
 	StatusReason    string     `json:"-"`
 	EmailVerifiedAt *time.Time `json:"-"`

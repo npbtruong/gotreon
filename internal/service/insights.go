@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"time"
 
 	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/repository"
@@ -18,9 +17,8 @@ func Months(points []repository.Point, n int) []repository.Point {
 		byLabel[p.Label] = p
 	}
 	out := make([]repository.Point, 0, n)
-	first := monthStart(domain.Now())
 	for i := n - 1; i >= 0; i-- {
-		label := first.AddDate(0, -i, 0).Format("2006-01")
+		label := domain.MonthOf(domain.MonthStart(domain.Now(), -i))
 		p := byLabel[label]
 		p.Label = label
 		out = append(out, p)
@@ -36,16 +34,12 @@ func Days(points []repository.Point, n int) []repository.Point {
 	}
 	out := make([]repository.Point, 0, n)
 	for i := n - 1; i >= 0; i-- {
-		label := domain.Now().AddDate(0, 0, -i).Format(time.DateOnly)
+		label := domain.DayOf(domain.Now().AddDate(0, 0, -i))
 		p := byLabel[label]
 		p.Label = label
 		out = append(out, p)
 	}
 	return out
-}
-
-func monthStart(t time.Time) time.Time {
-	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
 // Overview is the studio home.
@@ -69,11 +63,11 @@ func (o Overview) Change() int {
 
 func (s *InsightService) Overview(ctx context.Context, creatorID int64) (o Overview, err error) {
 	now := domain.Now()
-	month := monthStart(now)
+	month := domain.MonthStart(now, 0)
 	if o.ThisMonth, err = s.Store.EarningsBetween(ctx, creatorID, month, now.AddDate(0, 0, 1)); err != nil {
 		return
 	}
-	if o.LastMonth, err = s.Store.EarningsBetween(ctx, creatorID, month.AddDate(0, -1, 0), month); err != nil {
+	if o.LastMonth, err = s.Store.EarningsBetween(ctx, creatorID, domain.MonthStart(now, -1), month); err != nil {
 		return
 	}
 	if o.MRR, err = s.Store.MonthlyRecurring(ctx, creatorID); err != nil {
@@ -85,7 +79,7 @@ func (s *InsightService) Overview(ctx context.Context, creatorID int64) (o Overv
 	if o.States, err = s.Store.MemberStates(ctx, creatorID); err != nil {
 		return
 	}
-	pts, err := s.Store.EarningsByMonth(ctx, creatorID, month.AddDate(0, -11, 0))
+	pts, err := s.Store.EarningsByMonth(ctx, creatorID, domain.MonthStart(now, -11))
 	if err != nil {
 		return
 	}
@@ -118,7 +112,7 @@ type Report struct {
 }
 
 func (s *InsightService) Report(ctx context.Context, creatorID int64, months int) (r Report, err error) {
-	since := monthStart(domain.Now()).AddDate(0, 1-months, 0)
+	since := domain.MonthStart(domain.Now(), 1-months)
 	load := func(dst *[]repository.Point, fn func() ([]repository.Point, error)) {
 		if err == nil {
 			*dst, err = fn()

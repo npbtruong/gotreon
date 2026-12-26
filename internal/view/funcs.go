@@ -15,9 +15,8 @@ import (
 	"github.com/npbtruong/gotreon/internal/service"
 )
 
-func (r *Renderer) funcs(locale string) template.FuncMap {
-	t := func(s string) string { return r.i18n.T(locale, s) }
-	f := formatter{locale: locale, t: t}
+func (r *Renderer) funcs(f *formatter) template.FuncMap {
+	locale, t := f.locale, f.t
 	return template.FuncMap{
 		// text
 		"t":       t,
@@ -51,10 +50,16 @@ func (r *Renderer) funcs(locale string) template.FuncMap {
 		"datetime":   f.datetime,
 		"month":      f.month,
 		"ago":        f.ago,
-		"iso":        func(v any) string { return format(v, time.RFC3339) },
-		"local":      func(v any) string { return format(v, "2006-01-02T15:04") }, // value of a datetime-local input
-		"day":        func(v any) string { return format(v, time.DateOnly) },
-		"now":        domain.Now,
+		"iso":        iso,
+		"local":      func(v any) string { return f.format(v, "2006-01-02T15:04") }, // value of a datetime-local input
+		"zone":       func() string { return domain.ZoneLabel(f.zone) },
+		"zonelabel":  domain.ZoneLabel,
+		"abroad": func() bool { // the reader's clock is not that of the platform
+			now := domain.Now()
+			return now.In(f.zone).Format(time.DateTime) != now.In(domain.HomeZone).Format(time.DateTime)
+		},
+		"zones": domain.ZoneChoices,
+		"now":   domain.Now,
 		"years": func() (out []int) { // expiry years of a card
 			for y := domain.Now().Year(); len(out) < 12; y++ {
 				out = append(out, y)
@@ -243,21 +248,13 @@ func paragraphs(s string) template.HTML {
 
 // --- Formatting --------------------------------------------------------------------------
 
+// formatter writes numbers and times for one reader. The templates keep a pointer to
+// it, so that a set can serve readers in different zones, one after the other.
 type formatter struct {
 	locale string
 	t      func(string) string
+	zone   *time.Location
 }
-
-// Times are shown in Vietnam time; a per-user zone only needs a change here.
-var zone = func() *time.Location {
-	if l, err := time.LoadLocation("Asia/Ho_Chi_Minh"); err == nil {
-		return l
-	}
-	return time.FixedZone("ICT", 7*3600)
-}()
-
-// Zone is the display time zone, also used to read datetime-local inputs.
-func Zone() *time.Location { return zone }
 
 func asTime(v any) (time.Time, bool) {
 	switch x := v.(type) {
@@ -271,32 +268,38 @@ func asTime(v any) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-func format(v any, layout string) string {
+// iso is the same for every reader; scripts use it.
+func iso(v any) string {
 	x, ok := asTime(v)
 	if !ok {
 		return ""
 	}
-	if layout == time.RFC3339 {
-		return x.UTC().Format(layout)
-	}
-	return x.In(zone).Format(layout)
+	return x.UTC().Format(time.RFC3339)
 }
 
-func (f formatter) date(v any) string {
-	if f.locale == "en" {
-		return format(v, "Jan 2, 2006")
+func (f *formatter) format(v any, layout string) string {
+	x, ok := asTime(v)
+	if !ok {
+		return ""
 	}
-	return format(v, "02/01/2006")
+	return x.In(f.zone).Format(layout)
 }
-func (f formatter) datetime(v any) string {
+
+func (f *formatter) date(v any) string {
 	if f.locale == "en" {
-		return format(v, "Jan 2, 2006 15:04")
+		return f.format(v, "Jan 2, 2006")
 	}
-	return format(v, "15:04 02/01/2006")
+	return f.format(v, "02/01/2006")
+}
+func (f *formatter) datetime(v any) string {
+	if f.locale == "en" {
+		return f.format(v, "Jan 2, 2006 15:04")
+	}
+	return f.format(v, "15:04 02/01/2006")
 }
 
 // month renders "2026-12" for charts and statements.
-func (f formatter) month(s string) string {
+func (f *formatter) month(s string) string {
 	x, err := time.Parse("2006-01", s)
 	if err != nil {
 		if x, err = time.Parse(time.DateOnly, s); err != nil {
@@ -310,7 +313,7 @@ func (f formatter) month(s string) string {
 	return "Th " + x.Format("1/2006")
 }
 
-func (f formatter) ago(v any) string {
+func (f *formatter) ago(v any) string {
 	x, ok := asTime(v)
 	if !ok {
 		return ""
@@ -350,7 +353,7 @@ func toInt64(v any) int64 {
 	return 0
 }
 
-func (f formatter) number(v any) string {
+func (f *formatter) number(v any) string {
 	s := domain.FormatMoney(toInt64(v), "KRW")
 	s = strings.ReplaceAll(s, "₩", "")
 	if f.locale != "en" {
@@ -359,7 +362,7 @@ func (f formatter) number(v any) string {
 	return s
 }
 
-func (f formatter) short(v any) string {
+func (f *formatter) short(v any) string {
 	n := toInt64(v)
 	switch {
 	case n >= 1_000_000:
@@ -370,7 +373,7 @@ func (f formatter) short(v any) string {
 	return f.number(n)
 }
 
-func (f formatter) bytes(n int64) string {
+func (f *formatter) bytes(n int64) string {
 	switch {
 	case n >= 1<<30:
 		return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GB"

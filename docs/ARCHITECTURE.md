@@ -40,10 +40,10 @@ Lỗi nghiệp vụ là `domain.Invalid(...)` hoặc `domain.InvalidField(...)`.
 - **Tiền** là số nguyên theo đơn vị nhỏ nhất của từng loại tiền. Mỗi khoản thu, phí, hoàn, chi trả ghi một dòng trong `ledger_entries`; số dư là tổng của sổ này. Test kiểm tra sổ khớp với giao dịch.
 - **Nội dung khoá** bị xoá khỏi `PostView` ngay trong `service`, nên template không thể làm lộ. Tệp riêng tư chỉ mở bằng đường dẫn có chữ ký và hạn dùng.
 - **Chống giả mạo yêu cầu** dùng `http.CrossOriginProtection` của Go cùng cookie SameSite, không cần token trong biểu mẫu.
-- **Thời gian** lưu UTC qua `domain.Now()`, hiển thị theo giờ Việt Nam.
+- **Thời gian** lưu UTC qua `domain.Now()`, hiện và nhập theo múi giờ của người đọc (`Context.Zone`): múi giờ chọn trong Cài đặt, nếu không thì của thiết bị (`js/zone.js` báo qua cookie `gt_zone`), nếu không biết thì giờ Việt Nam. Email dùng múi giờ đã lưu của người nhận. Báo cáo theo tháng luôn cắt theo giờ Việt Nam (`domain.MonthStart`) để ai xem cũng thấy cùng một con số. Mốc thời gian đưa vào truy vấn phải là UTC, vì SQLite so sánh dạng chữ.
 - **Thời gian thực** dùng SSE tại `/events`. Không có Redis thì chạy trong một tiến trình; có Redis thì nhiều tiến trình cùng nhận.
 - **Tác vụ nền** lặp lại an toàn và có khoá, xem lịch sử và chạy tay ở `/admin/jobs`.
-- **Template** của mọi trang nằm chung một bộ cho mỗi ngôn ngữ để tốn ít bộ nhớ. Khối mà một trang tự định nghĩa được gắn tên trang phía trước (`studio/posts/content`), nên hai trang đặt trùng tên khối cũng không đụng nhau; bố cục chèn nội dung trang bằng `{{.Main}}`.
+- **Template** của mọi trang nằm chung một bộ cho mỗi ngôn ngữ để tốn ít bộ nhớ. Mỗi lượt hiện trang mượn riêng một bộ để đặt múi giờ, tối đa 4 bộ cho mỗi ngôn ngữ (`view.pool`). Khối mà một trang tự định nghĩa được gắn tên trang phía trước (`studio/posts/content`), nên hai trang đặt trùng tên khối cũng không đụng nhau; bố cục chèn nội dung trang bằng `{{.Main}}`.
 - **SQLite** chạy chế độ WAL bằng driver thuần Go nên không cần gcc. Truy vấn báo cáo dùng hàm ngày của SQLite; đổi sang database khác phải viết lại các file `*_queries.go`.
 
 ## Thêm một tính năng

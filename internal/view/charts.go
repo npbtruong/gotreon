@@ -53,14 +53,14 @@ func (s scale) y(v int64) float64 {
 	return 12 + (1-math.Max(0, float64(v))/s.top)*float64(chartH-chartB-12)
 }
 
-func (f formatter) value(currency string, v int64) string {
+func (f *formatter) value(currency string, v int64) string {
 	if currency == "" {
 		return f.number(v)
 	}
 	return domain.FormatMoney(v, currency)
 }
 
-func (f formatter) axis(b *strings.Builder, s scale, currency string) {
+func (f *formatter) axis(b *strings.Builder, s scale, currency string) {
 	for i := range 5 {
 		v := int64(s.top * float64(i) / 4)
 		y := s.y(v)
@@ -72,7 +72,7 @@ func (f formatter) axis(b *strings.Builder, s scale, currency string) {
 	}
 }
 
-func (f formatter) labels(b *strings.Builder, points []repository.Point, x func(int) float64) {
+func (f *formatter) labels(b *strings.Builder, points []repository.Point, x func(int) float64) {
 	step := max(1, int(math.Ceil(float64(len(points))/8)))
 	for i, p := range points {
 		if i%step == 0 {
@@ -85,13 +85,13 @@ func (f formatter) labels(b *strings.Builder, points []repository.Point, x func(
 	}
 }
 
-func (f formatter) open(title string) string {
+func (f *formatter) open(title string) string {
 	return fmt.Sprintf(`<figure class="chart"><svg viewBox="0 0 %d %d" role="img" aria-label="%s">`, chartW, chartH, template.HTMLEscapeString(title))
 }
 
-func (f formatter) close(points []repository.Point, currency string, names []string) string {
+func (f *formatter) close(points []repository.Point, currency string, names []string) string {
 	var b strings.Builder
-	b.WriteString(`</svg><details class="chart-table"><summary>` + template.HTMLEscapeString(f.t("Xem dạng bảng")) + `</summary><div class="table-wrap"><table class="table"><thead><tr><th>` + template.HTMLEscapeString(f.t("Thời gian")) + `</th>`)
+	b.WriteString(`</svg><details class="chart-table"><summary>` + template.HTMLEscapeString(f.t("Xem dạng bảng")) + `</summary><div class="table-wrap"><table class="table"><thead><tr><th>` + template.HTMLEscapeString(f.t("Ngày tháng")) + `</th>`)
 	for _, n := range names {
 		b.WriteString(`<th class="num">` + template.HTMLEscapeString(n) + `</th>`)
 	}
@@ -112,7 +112,7 @@ func bar(b *strings.Builder, x, w, y, bottom float64, class string) {
 }
 
 // bars draws one column per point, or a pair when two names are given.
-func (f formatter) bars(points []repository.Point, currency string, names ...string) template.HTML {
+func (f *formatter) bars(points []repository.Point, currency string, names ...string) template.HTML {
 	if len(points) == 0 {
 		return ""
 	}
@@ -152,7 +152,7 @@ func (f formatter) bars(points []repository.Point, currency string, names ...str
 }
 
 // line draws a single time series.
-func (f formatter) line(points []repository.Point, currency, name string) template.HTML {
+func (f *formatter) line(points []repository.Point, currency, name string) template.HTML {
 	if len(points) == 0 {
 		return ""
 	}
@@ -183,7 +183,7 @@ func (f formatter) line(points []repository.Point, currency, name string) templa
 }
 
 // split draws a ranked list of horizontal bars; labels use a label group.
-func (f formatter) split(points []repository.Point, currency, group string) template.HTML {
+func (f *formatter) split(points []repository.Point, currency, group string) template.HTML {
 	var top int64 = 1
 	for _, p := range points {
 		top = max(top, p.Value)

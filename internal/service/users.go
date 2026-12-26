@@ -23,7 +23,8 @@ type UserService struct {
 	notify *NotifyService
 }
 
-type ProfileInput struct{ Name, Username, Bio, Country, Locale string }
+// ProfileInput is the profile form. An empty Timezone follows the device.
+type ProfileInput struct{ Name, Username, Bio, Country, Locale, Timezone string }
 
 func (s *UserService) UpdateProfile(ctx context.Context, u *domain.User, in ProfileInput) error {
 	name := strings.TrimSpace(in.Name)
@@ -45,14 +46,28 @@ func (s *UserService) UpdateProfile(ctx context.Context, u *domain.User, in Prof
 	if i18n.Has(in.Locale) {
 		u.Locale = in.Locale
 	}
+	if u.TimezoneFixed = in.Timezone != ""; u.TimezoneFixed {
+		zone := domain.LoadZone(in.Timezone)
+		if zone == nil {
+			return domain.InvalidField("timezone", "Múi giờ không hợp lệ")
+		}
+		u.Timezone = zone.String()
+	}
 	u.DisplayName, u.Username, u.Bio = name, username, domain.Truncate(strings.TrimSpace(in.Bio), 500)
-	return s.Store.Users.Patch(ctx, u, "display_name", "username", "bio", "country", "locale")
+	return s.Store.Users.Patch(ctx, u, "display_name", "username", "bio", "country", "locale", "timezone", "timezone_fixed")
 }
 
 // SetLocale remembers the language chosen in the footer.
 func (s *UserService) SetLocale(ctx context.Context, u *domain.User, code string) error {
 	u.Locale = code
 	return s.Store.Users.Patch(ctx, u, "locale")
+}
+
+// FollowZone remembers the zone of the device in use, for emails and for the next
+// device that has not told its zone yet.
+func (s *UserService) FollowZone(ctx context.Context, u *domain.User, zone *time.Location) error {
+	u.Timezone = zone.String()
+	return s.Store.Users.Patch(ctx, u, "timezone")
 }
 
 func (s *UserService) SetAvatar(ctx context.Context, u *domain.User, url string) error {

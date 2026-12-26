@@ -32,6 +32,8 @@ type Context struct {
 	Me      *domain.User
 	Session *domain.Session
 	Locale  string
+	Zone    *time.Location // in which the reader sees and types times
+	Follows bool           // Zone comes from the device, not from a choice in the settings
 
 	// Set by the studio middleware.
 	Creator *domain.Creator
@@ -70,7 +72,7 @@ func (c *Context) Visitor() string {
 	if c.Me != nil {
 		return fmt.Sprintf("u%d", c.Me.ID)
 	}
-	return security.Hash(c.App.Config.Secret + time.Now().UTC().Format(time.DateOnly) + c.ClientIP() + c.Request.UserAgent())[:16]
+	return security.Hash(c.App.Config.Secret + domain.DayOf(domain.Now()) + c.ClientIP() + c.Request.UserAgent())[:16]
 }
 
 // --- htmx ------------------------------------------------------------------------------------
@@ -83,7 +85,12 @@ func (c *Context) IsFragment() bool {
 	return c.IsHTMX() && c.GetHeader("HX-Boosted") != "true" && c.GetHeader("HX-History-Restore-Request") != "true"
 }
 
+// When writes a time for files, in the reader's zone.
+func (c *Context) When(t time.Time, layout string) string { return t.In(c.Zone).Format(layout) }
+
 // --- Rendering ---------------------------------------------------------------------------------
+
+func (c *Context) reader() view.Reader { return view.Reader{Locale: c.Locale, Zone: c.Zone} }
 
 func (c *Context) write(status int, body []byte, err error) error {
 	if err != nil {
@@ -106,7 +113,7 @@ func (c *Context) RenderStatus(status int, name string, d Data) error {
 	for k, v := range d {
 		full[k] = v
 	}
-	body, err := c.App.View.Page(c.Locale, name, full)
+	body, err := c.App.View.Page(c.reader(), name, full)
 	return c.write(status, body, err)
 }
 
@@ -116,13 +123,13 @@ func (c *Context) Block(page, block string, d Data) error {
 	for k, v := range d {
 		full[k] = v
 	}
-	body, err := c.App.View.Block(c.Locale, page, block, full)
+	body, err := c.App.View.Block(c.reader(), page, block, full)
 	return c.write(http.StatusOK, body, err)
 }
 
 // Partial writes a shared partial.
 func (c *Context) Partial(name string, data any) error {
-	body, err := c.App.View.Partial(c.Locale, name, data)
+	body, err := c.App.View.Partial(c.reader(), name, data)
 	return c.write(http.StatusOK, body, err)
 }
 
@@ -148,6 +155,11 @@ func (c *Context) base() Data {
 	ctx, d := c.Ctx(), c.light()
 	d["Site"] = map[string]string{"Name": c.App.Platform.Setting(ctx, "site_name"), "Tagline": c.App.Platform.Setting(ctx, "site_tagline"), "Support": c.App.Platform.Setting(ctx, "support_email")}
 	d["Flash"], d["Banner"], d["Locales"] = c.takeFlash(), c.App.Platform.Setting(ctx, "announcement_bar"), i18n.Locales
+	// js/zone.js loads the page again when the device is in another zone. It must not do
+	// so after a form or when a message would be lost.
+	if c.Follows && c.Request.Method == http.MethodGet && d["Flash"].(*Flash) == nil {
+		d["Zone"] = c.Zone.String()
+	}
 	on := map[string]bool{}
 	for _, f := range flags {
 		on[f] = c.App.Platform.Enabled(ctx, f, c.MyID())

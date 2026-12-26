@@ -14,7 +14,7 @@ func (h *Handler) dashboard(c *httpx.Context) error {
 	if err != nil {
 		return err
 	}
-	since := now.AddDate(0, -11, 1-now.Day())
+	since := domain.MonthStart(now, -11)
 	revenue, err := h.Store.PlatformRevenue(ctx, since)
 	if err != nil {
 		return err

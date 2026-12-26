@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/platform/security"
@@ -484,7 +483,7 @@ func (s *CreatorService) SubmitVerification(ctx context.Context, c *domain.Creat
 
 // TrackView counts one visit per visitor, target and day.
 func (s *CreatorService) TrackView(ctx context.Context, creatorID, postID int64, visitor, source string) {
-	fresh, err := s.Store.PageViews.CreateIgnore(ctx, &domain.PageView{CreatorID: creatorID, PostID: postID, Visitor: visitor, Source: source, CreatedAt: domain.Now(), Day: domain.Now().Format(time.DateOnly)})
+	fresh, err := s.Store.PageViews.CreateIgnore(ctx, &domain.PageView{CreatorID: creatorID, PostID: postID, Visitor: visitor, Source: source, CreatedAt: domain.Now(), Day: domain.DayOf(domain.Now())})
 	if err == nil && fresh && postID != 0 {
 		_, err = s.Store.Posts.Update(ctx, map[string]any{"view_count": repository.Expr("view_count + 1")}, repository.ByID(postID))
 	}

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/npbtruong/gotreon/internal/domain"
-	"github.com/npbtruong/gotreon/internal/view"
 )
 
 // Short readers for forms and query strings. Services validate the values, so a
@@ -60,11 +59,11 @@ func (c *Context) Money(k, currency string) (int64, error) {
 	return n, nil
 }
 
-// Time reads a date or datetime-local input in the display zone.
+// Time reads a date or datetime-local input in the zone of the reader.
 func (c *Context) Time(k string) *time.Time {
 	v := c.Str(k)
 	for _, layout := range []string{"2006-01-02T15:04", "2006-01-02T15:04:05", time.DateOnly} {
-		if t, err := time.ParseInLocation(layout, v, view.Zone()); err == nil {
+		if t, err := time.ParseInLocation(layout, v, c.Zone); err == nil {
 			return domain.Ptr(t.UTC())
 		}
 	}

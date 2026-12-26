@@ -822,7 +822,7 @@ func (s *MembershipService) awaitPayment(ctx context.Context, m *domain.Membersh
 
 // askPayment sends the link to pay the next period by hand.
 func (s *MembershipService) askPayment(ctx context.Context, m *domain.Membership, before time.Time) error {
-	return s.notify.Send(ctx, Note{UserID: m.UserID, Kind: "renewal_due", Params: map[string]string{"creator": m.Creator.Name, "amount": domain.FormatMoney(m.NextCharge(), m.Currency), "date": before.Format("02/01/2006")},
+	return s.notify.Send(ctx, Note{UserID: m.UserID, Kind: "renewal_due", Params: map[string]string{"creator": m.Creator.Name, "amount": domain.FormatMoney(m.NextCharge(), m.Currency), "date": before.In(m.User.Zone()).Format("02/01/2006")},
 		URL: "/settings/memberships/" + strconv.FormatInt(m.ID, 10) + "/renew"})
 }
 
@@ -893,7 +893,7 @@ func (s *MembershipService) RemindRenewals(ctx context.Context) (int, error) {
 			continue
 		}
 		title := s.I18n.T(m.User.Locale, "gia hạn") + " (" + domain.FormatMoney(m.NextCharge(), m.Currency) + ")"
-		if err := s.notify.Send(ctx, Note{UserID: m.UserID, Kind: "membership_ending", Params: map[string]string{"creator": m.Creator.Name, "title": title, "date": m.PeriodEnd.Format("02/01/2006")}, URL: "/settings/memberships/" + strconv.FormatInt(m.ID, 10)}); err != nil {
+		if err := s.notify.Send(ctx, Note{UserID: m.UserID, Kind: "membership_ending", Params: map[string]string{"creator": m.Creator.Name, "title": title, "date": m.PeriodEnd.In(m.User.Zone()).Format("02/01/2006")}, URL: "/settings/memberships/" + strconv.FormatInt(m.ID, 10)}); err != nil {
 			return n, err
 		}
 	}

@@ -95,14 +95,15 @@ func WithSupported() Scope {
 
 // AudienceFilter mirrors the filters of the audience screen.
 type AudienceFilter struct {
-	Kind        string `form:"kind"` // paid | free | trial | gift | retrying | paused | cancelling | former | annual | blocked
-	Query       string `form:"q"`
-	TierID      int64  `form:"tier"`
-	PromotionID int64  `form:"promo"`
-	JoinedFrom  string `form:"from"`
-	JoinedTo    string `form:"to"`
-	MinLifetime int64  `form:"-"`
-	Sort        string `form:"sort"`
+	Kind        string         `form:"kind"` // paid | free | trial | gift | retrying | paused | cancelling | former | annual | blocked
+	Query       string         `form:"q"`
+	TierID      int64          `form:"tier"`
+	PromotionID int64          `form:"promo"`
+	JoinedFrom  string         `form:"from"` // days in Zone
+	JoinedTo    string         `form:"to"`
+	Zone        *time.Location `form:"-"`
+	MinLifetime int64          `form:"-"`
+	Sort        string         `form:"sort"`
 }
 
 func (s *Store) audience(ctx context.Context, creatorID int64, f AudienceFilter) *gorm.DB {
@@ -143,11 +144,15 @@ func (s *Store) audience(ctx context.Context, creatorID int64, f AudienceFilter)
 	if f.PromotionID != 0 {
 		q = q.Where("user_id IN (SELECT user_id FROM promotion_redemptions WHERE promotion_id = ?)", f.PromotionID)
 	}
-	if t, err := time.Parse(time.DateOnly, f.JoinedFrom); err == nil {
-		q = q.Where("joined_at >= ?", t)
+	if f.Zone == nil {
+		f.Zone = domain.HomeZone
 	}
-	if t, err := time.Parse(time.DateOnly, f.JoinedTo); err == nil {
-		q = q.Where("joined_at < ?", t.AddDate(0, 0, 1))
+	from, to := domain.Days(f.JoinedFrom, f.JoinedTo, f.Zone)
+	if from != nil {
+		q = q.Where("joined_at >= ?", from)
+	}
+	if to != nil {
+		q = q.Where("joined_at < ?", to)
 	}
 	if f.MinLifetime > 0 {
 		q = q.Where(supported+" >= ?", f.MinLifetime)
@@ -197,7 +202,7 @@ type Eligibility struct {
 // EligibleMembers lists members whose tier includes the benefit and whose paid
 // period overlaps the month. Trials do not count.
 func (s *Store) EligibleMembers(ctx context.Context, creatorID, benefitID int64, period string) ([]Eligibility, error) {
-	start, err := time.Parse("2006-01", period)
+	month, err := time.ParseInLocation("2006-01", period, domain.HomeZone)
 	if err != nil {
 		return nil, domain.Invalid("Tháng không hợp lệ")
 	}
@@ -207,7 +212,7 @@ func (s *Store) EligibleMembers(ctx context.Context, creatorID, benefitID int64,
 		FROM memberships m JOIN users u ON u.id = m.user_id JOIN tiers t ON t.id = m.tier_id JOIN tier_benefits tb ON tb.tier_id = t.id AND tb.benefit_id = ?
 		LEFT JOIN addresses a ON a.id = m.address_id LEFT JOIN benefit_deliveries d ON d.membership_id = m.id AND d.benefit_id = tb.benefit_id AND d.period = ?
 		WHERE m.creator_id = ? AND m.kind <> 'free' AND m.status IN ('active','past_due') AND m.is_blocked = 0 AND m.period_start < ? AND m.period_end >= ? ORDER BY delivered, u.display_name`,
-		benefitID, period, creatorID, start.AddDate(0, 1, 0), start).Scan(&out).Error
+		benefitID, period, creatorID, domain.MonthStart(month, 1), domain.MonthStart(month, 0)).Scan(&out).Error
 }
 
 func (s *Store) UnlinkBenefit(ctx context.Context, id int64) error {

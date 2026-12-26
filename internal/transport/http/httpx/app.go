@@ -5,6 +5,7 @@ package httpx
 import (
 	"github.com/gin-gonic/gin"
 
+	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/jobs"
 	"github.com/npbtruong/gotreon/internal/service"
 	"github.com/npbtruong/gotreon/internal/view"
@@ -37,7 +38,7 @@ const contextKey = "gotreon"
 
 // Attach creates the request context; the first middleware calls it.
 func (a *App) Attach(g *gin.Context) *Context {
-	c := &Context{Context: g, App: a, Locale: "vi"}
+	c := &Context{Context: g, App: a, Locale: "vi", Zone: domain.HomeZone}
 	g.Set(contextKey, c)
 	return c
 }

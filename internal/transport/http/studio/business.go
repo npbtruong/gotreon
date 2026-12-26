@@ -258,9 +258,9 @@ func (h *Handler) salesCSV(c *httpx.Context) error {
 	out := make([][]string, 0, len(rows))
 	for _, p := range rows {
 		m := func(v int64) string { return domain.MoneyInput(v, p.Currency) }
-		out = append(out, []string{p.Invoice, p.CreatedAt.Format("2006-01-02 15:04"), p.User.DisplayName, p.Kind, p.Description, string(p.Status), p.Currency, m(p.Subtotal), m(p.Discount), m(p.Tax), m(p.Total), m(p.PlatformFee), m(p.ProcessingFee), m(p.CreatorNet), m(p.Refunded)})
+		out = append(out, []string{p.Invoice, c.When(p.CreatedAt, "2006-01-02 15:04"), p.User.DisplayName, p.Kind, p.Description, string(p.Status), p.Currency, m(p.Subtotal), m(p.Discount), m(p.Tax), m(p.Total), m(p.PlatformFee), m(p.ProcessingFee), m(p.CreatorNet), m(p.Refunded)})
 	}
-	return c.CSV("sales-"+c.Creator.Slug, []string{"Hoá đơn", "Thời gian (UTC)", "Khách", "Loại", "Mô tả", "Trạng thái", "Tiền tệ", "Giá", "Giảm", "Thuế", "Tổng", "Phí nền tảng", "Phí xử lý", "Thực nhận", "Đã hoàn"}, out)
+	return c.CSV("sales-"+c.Creator.Slug, []string{"Hoá đơn", h.I18n.Format(c.Locale, "Thời gian ({zone})", map[string]string{"zone": c.Zone.String()}), "Khách", "Loại", "Mô tả", "Trạng thái", "Tiền tệ", "Giá", "Giảm", "Thuế", "Tổng", "Phí nền tảng", "Phí xử lý", "Thực nhận", "Đã hoàn"}, out)
 }
 
 func (h *Handler) refund(c *httpx.Context) error {

@@ -16,9 +16,10 @@ func months(p []repository.Point) []repository.Point { return service.Months(p, 
 func paymentScope(c *httpx.Context) []repository.Scope {
 	q, status, kind := c.Q("q"), c.Q("status"), c.Q("kind")
 	like := "%" + q + "%"
+	from, to := domain.Days(c.Q("from"), c.Q("to"), c.Zone)
 	return []repository.Scope{repository.If(status == "unconfirmed", repository.Where("id IN (SELECT payment_id FROM refunds WHERE unconfirmed = ?)", true)),
 		repository.If(status != "" && status != "unconfirmed", repository.Where("status = ?", status)), repository.If(kind != "", repository.Where("kind = ?", kind)),
-		repository.If(c.Q("from") != "", repository.Where("created_at >= ?", c.Q("from"))), repository.If(c.Q("to") != "", repository.Where("date(created_at) <= ?", c.Q("to"))),
+		repository.If(from != nil, repository.Where("created_at >= ?", from)), repository.If(to != nil, repository.Where("created_at < ?", to)),
 		repository.If(q != "", repository.Where("(invoice LIKE ? OR gateway_ref LIKE ? OR user_id IN (SELECT id FROM users WHERE email LIKE ? OR display_name LIKE ?) OR creator_id IN (SELECT id FROM creators WHERE name LIKE ? OR slug LIKE ?))", like, like, like, like, like, like))}
 }
 
@@ -39,9 +40,9 @@ func (h *Handler) paymentsCSV(c *httpx.Context) error {
 	out := make([][]string, 0, len(rows))
 	for _, p := range rows {
 		m := func(v int64) string { return domain.MoneyInput(v, p.Currency) }
-		out = append(out, []string{p.Invoice, p.CreatedAt.Format("2006-01-02 15:04"), p.User.Email, p.Creator.Slug, p.Kind, string(p.Status), p.Currency, m(p.Total), m(p.Tax), m(p.PlatformFee), m(p.ProcessingFee), m(p.CreatorNet), m(p.Refunded), p.GatewayRef})
+		out = append(out, []string{p.Invoice, c.When(p.CreatedAt, "2006-01-02 15:04"), p.User.Email, p.Creator.Slug, p.Kind, string(p.Status), p.Currency, m(p.Total), m(p.Tax), m(p.PlatformFee), m(p.ProcessingFee), m(p.CreatorNet), m(p.Refunded), p.GatewayRef})
 	}
-	return c.CSV("payments", []string{"Hoá đơn", "Thời gian (UTC)", "Email", "Trang", "Loại", "Trạng thái", "Tiền tệ", "Tổng", "Thuế", "Phí nền tảng", "Phí xử lý", "Nhà sáng tạo nhận", "Đã hoàn", "Mã cổng thanh toán"}, out)
+	return c.CSV("payments", []string{"Hoá đơn", h.I18n.Format(c.Locale, "Thời gian ({zone})", map[string]string{"zone": c.Zone.String()}), "Email", "Trang", "Loại", "Trạng thái", "Tiền tệ", "Tổng", "Thuế", "Phí nền tảng", "Phí xử lý", "Nhà sáng tạo nhận", "Đã hoàn", "Mã cổng thanh toán"}, out)
 }
 
 func (h *Handler) payment(c *httpx.Context) error {

@@ -162,6 +162,7 @@ func (h *Handler) audienceFilter(c *httpx.Context) (f repository.AudienceFilter,
 	if err = c.ShouldBindQuery(&f); err != nil {
 		return f, domain.Invalid("Bộ lọc không hợp lệ")
 	}
+	f.Zone = c.Zone
 	f.MinLifetime, err = domain.ParseMoney(c.Q("min"), c.Creator.Currency)
 	if err != nil {
 		return f, domain.InvalidField("min", err.Error())
@@ -215,10 +216,10 @@ func (h *Handler) audienceCSV(c *httpx.Context) error {
 			tier = m.Tier.Name
 		}
 		if m.PeriodEnd != nil {
-			next = m.PeriodEnd.Format("2006-01-02")
+			next = c.When(*m.PeriodEnd, "2006-01-02")
 		}
 		out = append(out, []string{m.User.DisplayName, m.User.Email, tier, string(m.Kind), string(m.Status), string(m.Cadence), domain.MoneyInput(m.PriceMinor, c.Creator.Currency),
-			domain.MoneyInput(m.Supported, c.Creator.Currency), c.Creator.Currency, m.JoinedAt.Format("2006-01-02"), next, strconv.FormatBool(m.CancelAtEnd)})
+			domain.MoneyInput(m.Supported, c.Creator.Currency), c.Creator.Currency, c.When(m.JoinedAt, "2006-01-02"), next, strconv.FormatBool(m.CancelAtEnd)})
 	}
 	return c.CSV("members-"+c.Creator.Slug, []string{"Tên", "Email", "Hạng", "Loại", "Trạng thái", "Chu kỳ", "Giá", "Tổng đã ủng hộ", "Tiền tệ", "Ngày tham gia", "Kỳ tới", "Đã huỷ gia hạn"}, out)
 }
@@ -296,7 +297,7 @@ func (h *Handler) deliveryData(c *httpx.Context) (httpx.Data, []repository.Eligi
 	}
 	period := c.Q("period")
 	if period == "" {
-		period = domain.Now().Format("2006-01")
+		period = domain.MonthOf(domain.Now())
 	}
 	d := httpx.Data{"Benefits": benefits, "Benefit": picked, "Period": period}
 	rows := []repository.Eligibility{}

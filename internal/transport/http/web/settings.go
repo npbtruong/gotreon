@@ -87,7 +87,7 @@ func settings(c *httpx.Context, section, title string, d httpx.Data) error {
 func (h *Handler) profileForm(c *httpx.Context) error { return settings(c, "profile", "Hồ sơ", nil) }
 
 func (h *Handler) saveProfile(c *httpx.Context) error {
-	in := service.ProfileInput{Name: c.Str("name"), Username: c.Str("username"), Bio: c.Str("bio"), Country: c.Str("country"), Locale: c.Str("locale")}
+	in := service.ProfileInput{Name: c.Str("name"), Username: c.Str("username"), Bio: c.Str("bio"), Country: c.Str("country"), Locale: c.Str("locale"), Timezone: c.Str("timezone")}
 	if err := h.Users.UpdateProfile(c.Ctx(), c.Me, in); err != nil {
 		return err
 	}
@@ -290,11 +290,11 @@ func (h *Handler) deactivate(c *httpx.Context) error {
 
 func (h *Handler) billing(c *httpx.Context) error {
 	year := int(c.QInt("year"))
-	list, err := h.Billing.History(c.Ctx(), c.Me.ID, year, c.PageNum())
+	list, err := h.Billing.History(c.Ctx(), c.Me.ID, year, c.Zone, c.PageNum())
 	if err != nil {
 		return err
 	}
-	d := httpx.Data{"Payments": list, "Year": year, "ThisYear": domain.Now().Year()}
+	d := httpx.Data{"Payments": list, "Year": year, "ThisYear": domain.Now().In(c.Zone).Year()}
 	if err := h.paymentData(c, d); err != nil {
 		return err
 	}

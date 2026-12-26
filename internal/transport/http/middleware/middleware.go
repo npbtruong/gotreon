@@ -19,6 +19,7 @@ import (
 const (
 	SessionCookie = "gt_session"
 	LocaleCookie  = "gt_lang"
+	zoneCookie    = "gt_zone" // written by web/static/js/zone.js
 	pageCookie    = "gt_page"
 )
 
@@ -165,7 +166,7 @@ func Limits(a *httpx.App) gin.HandlerFunc {
 	}
 }
 
-// Session resolves the signed-in user and the interface language.
+// Session resolves the signed-in user, the interface language and the time zone.
 func Session(a *httpx.App) gin.HandlerFunc {
 	return func(g *gin.Context) {
 		c := a.Attach(g)
@@ -186,6 +187,29 @@ func Session(a *httpx.App) gin.HandlerFunc {
 		}
 		if !i18n.Has(c.Locale) {
 			c.Locale = i18n.Default
+		}
+		zone(a, c)
+	}
+}
+
+// zone finds the zone of the reader: the one chosen in the settings, else that of the
+// device, else the last one known. Staff who look at the site as a user see the
+// user's times, and their own device changes nothing in that account.
+func zone(a *httpx.App, c *httpx.Context) {
+	c.Zone = c.Me.Zone()
+	if c.Me != nil && (c.Me.TimezoneFixed || c.Session.ImpersonatorID != nil) {
+		return
+	}
+	c.Follows = true
+	name, _ := c.Cookie(zoneCookie)
+	device := domain.LoadZone(name)
+	if device == nil {
+		return
+	}
+	c.Zone = device
+	if c.Me != nil && c.Me.Timezone != device.String() {
+		if err := a.Users.FollowZone(c.Ctx(), c.Me, device); err != nil {
+			a.Log.Error("follow zone", "err", err)
 		}
 	}
 }

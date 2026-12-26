@@ -219,7 +219,7 @@ func (s *BillingService) draft(ctx context.Context, in ChargeInput) (*domain.Pay
 	}
 	p := &domain.Payment{UserID: in.User.ID, CreatorID: in.Creator.ID, Kind: in.Kind, Cadence: in.Cadence, TierID: in.TierID, ItemID: in.ItemID, Description: in.Description,
 		Currency: in.Creator.Currency, Subtotal: in.Subtotal, Discount: in.Discount, Tax: tax, TaxName: taxName, Total: net + tax,
-		Invoice: "GT-" + domain.Now().Format("060102") + "-" + security.Code(1, 8)}
+		Invoice: "GT-" + domain.Now().In(domain.HomeZone).Format("060102") + "-" + security.Code(1, 8)}
 	p.PlatformFee = domain.Bps(net, plan.FeeBps)
 	p.ProcessingFee = domain.Bps(p.Total, plan.ProcessingBps) + fixed
 	p.CreatorNet = max(0, net-p.PlatformFee-p.ProcessingFee)
@@ -507,10 +507,11 @@ func (s *BillingService) ResolveDispute(ctx context.Context, id int64, won bool,
 	})
 }
 
-// History lists the payments of a member.
-func (s *BillingService) History(ctx context.Context, userID int64, year, page int) (domain.Page[domain.Payment], error) {
+// History lists the payments of a user. The year, 0 for all, is one in the zone.
+func (s *BillingService) History(ctx context.Context, userID int64, year int, zone *time.Location, page int) (domain.Page[domain.Payment], error) {
+	first := func(year int) time.Time { return time.Date(year, 1, 1, 0, 0, 0, 0, zone).UTC() }
 	return s.Store.Payments.Page(ctx, page, 20, []repository.Scope{repository.Where("user_id = ?", userID),
-		repository.If(year > 0, repository.Where("strftime('%Y', created_at) = ?", strconv.Itoa(year)))}, repository.With("Creator", "Tier"), repository.Order("id DESC"))
+		repository.If(year > 0, repository.Where("created_at >= ? AND created_at < ?", first(year), first(year+1)))}, repository.With("Creator", "Tier"), repository.Order("id DESC"))
 }
 
 // Receipt loads one invoice of a user.

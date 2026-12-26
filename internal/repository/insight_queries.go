@@ -24,6 +24,11 @@ func (s *Store) number(ctx context.Context, sql string, args ...any) (n int64, e
 	return
 }
 
+// month and day are the SQL keys of the reports in domain.HomeZone. The zone has no
+// daylight saving time, so a fixed distance to the stored UTC is enough.
+func month(column string) string { return "strftime('%Y-%m', " + column + ", '+7 hours')" }
+func day(column string) string   { return "date(" + column + ", '+7 hours')" }
+
 const collected = "status IN ('succeeded','partially_refunded','disputed')"
 
 // MonthlyRecurring is the MRR of one page in its own currency.
@@ -33,7 +38,7 @@ func (s *Store) MonthlyRecurring(ctx context.Context, creatorID int64) (int64, e
 
 // EarningsByMonth returns creator net per month, refunds deducted.
 func (s *Store) EarningsByMonth(ctx context.Context, creatorID int64, since time.Time) ([]Point, error) {
-	return s.points(ctx, "SELECT strftime('%Y-%m', created_at) label, sum(amount) value FROM ledger_entries WHERE creator_id = ? AND created_at >= ? AND kind IN ('earning','refund','dispute','adjustment') GROUP BY 1 ORDER BY 1", creatorID, since)
+	return s.points(ctx, "SELECT "+month("created_at")+" label, sum(amount) value FROM ledger_entries WHERE creator_id = ? AND created_at >= ? AND kind IN ('earning','refund','dispute','adjustment') GROUP BY 1 ORDER BY 1", creatorID, since)
 }
 
 func (s *Store) EarningsBetween(ctx context.Context, creatorID int64, from, to time.Time) (int64, error) {
@@ -52,7 +57,7 @@ func (s *Store) EarningsByKind(ctx context.Context, creatorID int64, since time.
 
 // MemberFlow returns, per month, how many paid members joined and left.
 func (s *Store) MemberFlow(ctx context.Context, creatorID int64, since time.Time) ([]Point, error) {
-	return s.points(ctx, `SELECT strftime('%Y-%m', created_at) label, sum(kind IN ('joined_paid','gift_redeemed','trial_started')) value, sum(kind IN ('ended','refunded') AND from_tier_id IS NOT NULL) extra
+	return s.points(ctx, `SELECT `+month("created_at")+` label, sum(kind IN ('joined_paid','gift_redeemed','trial_started')) value, sum(kind IN ('ended','refunded') AND from_tier_id IS NOT NULL) extra
 		FROM membership_events WHERE creator_id = ? AND created_at >= ? GROUP BY 1 ORDER BY 1`, creatorID, since)
 }
 
@@ -77,7 +82,7 @@ func (s *Store) ExitReasons(ctx context.Context, creatorID int64, since time.Tim
 
 // ViewsByDay and ViewsBySource describe traffic.
 func (s *Store) ViewsByDay(ctx context.Context, creatorID int64, since time.Time) ([]Point, error) {
-	return s.points(ctx, "SELECT day label, count(DISTINCT visitor) value FROM page_views WHERE creator_id = ? AND created_at >= ? GROUP BY day ORDER BY day", creatorID, since)
+	return s.points(ctx, "SELECT "+day("created_at")+" label, count(DISTINCT visitor) value FROM page_views WHERE creator_id = ? AND created_at >= ? GROUP BY 1 ORDER BY 1", creatorID, since)
 }
 
 func (s *Store) ViewsBySource(ctx context.Context, creatorID int64, since time.Time) ([]Point, error) {
@@ -105,7 +110,7 @@ func (r Statement) Net() int64 { return r.Earnings + r.Refunds + r.Disputes + r.
 
 func (s *Store) Statements(ctx context.Context, creatorID int64) ([]Statement, error) {
 	out := []Statement{}
-	return out, s.q(ctx).Raw(`SELECT strftime('%Y-%m', created_at) month, sum(CASE WHEN kind = 'earning' THEN amount ELSE 0 END) earnings, sum(CASE WHEN kind = 'refund' THEN amount ELSE 0 END) refunds,
+	return out, s.q(ctx).Raw(`SELECT `+month("created_at")+` month, sum(CASE WHEN kind = 'earning' THEN amount ELSE 0 END) earnings, sum(CASE WHEN kind = 'refund' THEN amount ELSE 0 END) refunds,
 		sum(CASE WHEN kind = 'dispute' THEN amount ELSE 0 END) disputes, sum(CASE WHEN kind IN ('payout','payout_reversal') THEN amount ELSE 0 END) payouts, sum(CASE WHEN kind = 'adjustment' THEN amount ELSE 0 END) adjusted
 		FROM ledger_entries WHERE creator_id = ? GROUP BY 1 ORDER BY 1 DESC`, creatorID).Scan(&out).Error
 }
@@ -139,12 +144,12 @@ func (s *Store) PlatformTotals(ctx context.Context, from, prev time.Time) (Platf
 
 // PlatformRevenue returns gross (value) and platform fees (extra) per month.
 func (s *Store) PlatformRevenue(ctx context.Context, since time.Time) ([]Point, error) {
-	return s.points(ctx, `SELECT strftime('%Y-%m', p.created_at) label, cast(sum((p.total - p.refunded) * `+usd+`) AS integer) value, cast(sum(p.platform_fee * `+usd+`) AS integer) extra
+	return s.points(ctx, `SELECT `+month("p.created_at")+` label, cast(sum((p.total - p.refunded) * `+usd+`) AS integer) value, cast(sum(p.platform_fee * `+usd+`) AS integer) extra
 		FROM payments p JOIN currencies cur ON cur.code = p.currency WHERE p.`+collected+` AND p.created_at >= ? GROUP BY 1 ORDER BY 1`, since)
 }
 
 func (s *Store) SignupsByMonth(ctx context.Context, since time.Time) ([]Point, error) {
-	return s.points(ctx, "SELECT strftime('%Y-%m', created_at) label, count(*) value FROM users WHERE created_at >= ? GROUP BY 1 ORDER BY 1", since)
+	return s.points(ctx, "SELECT "+month("created_at")+" label, count(*) value FROM users WHERE created_at >= ? GROUP BY 1 ORDER BY 1", since)
 }
 
 // TopCreators ranks pages by gross sales in US cents.

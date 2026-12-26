@@ -139,7 +139,7 @@ func (s *PayoutService) Process(ctx context.Context, staff *domain.User, id int6
 
 // AutoRequest withdraws the balance of pages with automatic payouts, monthly.
 func (s *PayoutService) AutoRequest(ctx context.Context) (int, error) {
-	month := monthStart(domain.Now())
+	month := domain.MonthStart(domain.Now(), 0)
 	rows, err := s.Store.Creators.List(ctx, repository.Where("auto_payout = ? AND status = ? AND id NOT IN (SELECT creator_id FROM payouts WHERE automatic = 1 AND created_at >= ?)", true, domain.CreatorPublished, month))
 	if err != nil {
 		return 0, err

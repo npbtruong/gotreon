@@ -218,7 +218,7 @@ func (h *Handler) audienceCSV(c *httpx.Context) error {
 			next = m.PeriodEnd.Format("2006-01-02")
 		}
 		out = append(out, []string{m.User.DisplayName, m.User.Email, tier, string(m.Kind), string(m.Status), string(m.Cadence), domain.MoneyInput(m.PriceMinor, c.Creator.Currency),
-			domain.MoneyInput(m.LifetimeMinor, c.Creator.Currency), c.Creator.Currency, m.JoinedAt.Format("2006-01-02"), next, strconv.FormatBool(m.CancelAtEnd)})
+			domain.MoneyInput(m.Supported, c.Creator.Currency), c.Creator.Currency, m.JoinedAt.Format("2006-01-02"), next, strconv.FormatBool(m.CancelAtEnd)})
 	}
 	return c.CSV("members-"+c.Creator.Slug, []string{"Tên", "Email", "Hạng", "Loại", "Trạng thái", "Chu kỳ", "Giá", "Tổng đã ủng hộ", "Tiền tệ", "Ngày tham gia", "Kỳ tới", "Đã huỷ gia hạn"}, out)
 }

@@ -83,6 +83,16 @@ func (s *Store) DueMemberships(ctx context.Context, now time.Time, limit int) ([
 		OR (status = 'past_due' AND next_retry_at <= ?) OR (status = 'paused' AND paused_until <= ?) OR (gift_until <= ? AND status <> 'paused') ORDER BY id LIMIT ?`, now, now, now, now, limit).Scan(&ids).Error
 }
 
+// supported is all that a member paid to the page (membership, shop and gifts) before
+// tax, without what was refunded.
+const supported = `(SELECT cast(coalesce(sum(round(1.0 * (p.total - p.refunded) * (p.total - p.tax) / p.total)), 0) AS integer)
+	FROM payments p WHERE p.user_id = memberships.user_id AND p.creator_id = memberships.creator_id AND p.` + collected + `)`
+
+// WithSupported fills Membership.Supported.
+func WithSupported() Scope {
+	return func(db *gorm.DB) *gorm.DB { return db.Select("memberships.*, " + supported + " AS supported") }
+}
+
 // AudienceFilter mirrors the filters of the audience screen.
 type AudienceFilter struct {
 	Kind        string `form:"kind"` // paid | free | trial | gift | retrying | paused | cancelling | former | annual | blocked
@@ -140,7 +150,7 @@ func (s *Store) audience(ctx context.Context, creatorID int64, f AudienceFilter)
 		q = q.Where("joined_at < ?", t.AddDate(0, 0, 1))
 	}
 	if f.MinLifetime > 0 {
-		q = q.Where("lifetime_minor >= ?", f.MinLifetime)
+		q = q.Where(supported+" >= ?", f.MinLifetime)
 	}
 	return q
 }
@@ -150,16 +160,16 @@ func (s *Store) Audience(ctx context.Context, creatorID int64, f AudienceFilter,
 	if err := s.audience(ctx, creatorID, f).Count(&p.Total).Error; err != nil {
 		return p, err
 	}
-	order := map[string]string{"lifetime": "lifetime_minor DESC, id DESC", "oldest": "joined_at, id", "price": "price_minor DESC, id DESC"}[f.Sort]
+	order := map[string]string{"lifetime": "supported DESC, id DESC", "oldest": "joined_at, id", "price": "price_minor DESC, id DESC"}[f.Sort]
 	if order == "" {
 		order = "joined_at DESC, id DESC"
 	}
-	return p, s.audience(ctx, creatorID, f).Preload("User").Preload("Tier").Preload("Address").Order(order).Limit(perPage).Offset((p.Number - 1) * perPage).Find(&p.Items).Error
+	return p, WithSupported()(s.audience(ctx, creatorID, f)).Preload("User").Preload("Tier").Preload("Address").Order(order).Limit(perPage).Offset((p.Number - 1) * perPage).Find(&p.Items).Error
 }
 
 func (s *Store) AudienceAll(ctx context.Context, creatorID int64, f AudienceFilter) ([]domain.Membership, error) {
 	out := []domain.Membership{}
-	return out, s.audience(ctx, creatorID, f).Preload("User").Preload("Tier").Order("joined_at").Find(&out).Error
+	return out, WithSupported()(s.audience(ctx, creatorID, f)).Preload("User").Preload("Tier").Order("joined_at").Find(&out).Error
 }
 
 // TierNames maps users to the name of their tier, for comment badges.

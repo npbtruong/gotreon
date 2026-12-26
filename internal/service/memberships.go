@@ -165,12 +165,21 @@ type Quote struct {
 	Total        int64 // due today
 	TrialDays    int
 	Promotion    *domain.Promotion
-	DiscountLeft int
+	DiscountLeft int // discounted periods, the first one included
 	RenewsAt     time.Time
 	RenewsFor    int64
 	Upgrade      bool
 	Downgrade    bool // takes effect at the next renewal
 	Currency     string
+}
+
+// DiscountNext is how many renewals are discounted. Today's payment uses up one
+// period, a trial does not.
+func (q *Quote) DiscountNext() int {
+	if q.TrialDays > 0 {
+		return q.DiscountLeft
+	}
+	return max(0, q.DiscountLeft-1)
 }
 
 // Quote prices a new subscription or a tier change.
@@ -345,10 +354,7 @@ func (s *MembershipService) Subscribe(ctx context.Context, u *domain.User, c *do
 		}
 		m.PromotionID, m.DiscountPct, m.DiscountLeft = nil, 0, 0
 		if q.Promotion != nil {
-			m.PromotionID, m.DiscountPct, m.DiscountLeft = &q.Promotion.ID, q.Promotion.PercentOff, q.DiscountLeft
-			if q.TrialDays == 0 && m.DiscountLeft > 0 {
-				m.DiscountLeft--
-			}
+			m.PromotionID, m.DiscountPct, m.DiscountLeft = &q.Promotion.ID, q.Promotion.PercentOff, q.DiscountNext()
 		}
 		kind, amount := domain.EventJoinedPaid, int64(0)
 		if q.Upgrade {
@@ -413,7 +419,7 @@ func (s *MembershipService) owned(ctx context.Context, userID, id int64) (*domai
 }
 
 func (s *MembershipService) Get(ctx context.Context, userID, id int64) (*domain.Membership, error) {
-	return s.owned(ctx, userID, id)
+	return s.Store.Memberships.First(ctx, repository.Where("id = ? AND user_id = ?", id, userID), repository.With("Tier", "Creator"), repository.WithSupported())
 }
 
 // Cancel stops the renewal and records the exit survey. Access lasts until the
@@ -555,12 +561,13 @@ func (s *MembershipService) UpdatePrefs(ctx context.Context, u *domain.User, id 
 	if in.MethodID == 0 {
 		return err
 	}
-	return s.UseCard(ctx, u, id, in.MethodID)
+	return s.UseCard(ctx, u, id, in.MethodID, false)
 }
 
 // UseCard makes a membership renew with a saved card. Choosing a card turns
-// automatic renewal on, and pays at once when a payment is due.
-func (s *MembershipService) UseCard(ctx context.Context, u *domain.User, id, methodID int64) error {
+// automatic renewal on, and pays at once when a payment is due. A card that was typed
+// for this payment is only kept when the bank accepts it.
+func (s *MembershipService) UseCard(ctx context.Context, u *domain.User, id, methodID int64, typed bool) error {
 	m, err := s.owned(ctx, u.ID, id)
 	if err != nil {
 		return err
@@ -572,10 +579,17 @@ func (s *MembershipService) UseCard(ctx context.Context, u *domain.User, id, met
 	if err := s.Store.ChangeMembership(ctx, map[string]any{"payment_method_id": card.ID, "pay_via": ""}, repository.ByID(m.ID)); err != nil {
 		return err
 	}
-	if m.Status == domain.MemberPastDue {
-		return s.Renew(ctx, m.ID)
+	if m.Status != domain.MemberPastDue {
+		return nil
 	}
-	return nil
+	err = s.Renew(ctx, m.ID)
+	if v, ok := err.(*domain.ValidationError); ok && typed && v.Field == "card" { // back to the way it was paid before
+		before := map[string]any{"payment_method_id": m.PaymentMethodID, "pay_via": m.PayVia}
+		if uerr := s.Store.ChangeMembership(ctx, before, repository.Where("id = ? AND payment_method_id = ? AND status = ?", m.ID, card.ID, domain.MemberPastDue)); uerr != nil {
+			return uerr
+		}
+	}
+	return err
 }
 
 // History returns the timeline of a membership.
@@ -1170,7 +1184,7 @@ func (s *MembershipService) takeBack(ctx context.Context, g *domain.Gift, value 
 // --- Creator-side member management ---------------------------------------------------------------------
 
 func (s *MembershipService) member(ctx context.Context, creatorID, id int64) (*domain.Membership, error) {
-	return s.Store.Memberships.First(ctx, repository.Where("id = ? AND creator_id = ?", id, creatorID), repository.With("User", "Tier", "Creator", "Address"))
+	return s.Store.Memberships.First(ctx, repository.Where("id = ? AND creator_id = ?", id, creatorID), repository.With("User", "Tier", "Creator", "Address"), repository.WithSupported())
 }
 
 // Member loads the full record for the audience screen.

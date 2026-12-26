@@ -157,7 +157,8 @@ type Membership struct {
 	PromotionID   *int64   `gorm:"index" json:"-"`
 	DiscountPct   int      `gorm:"not null;default:0" json:"-"`
 	DiscountLeft  int      `gorm:"not null;default:0" json:"-"` // discounted periods remaining
-	LifetimeMinor int64    `gorm:"not null;default:0" json:"lifetime_minor"`
+	LifetimeMinor int64    `gorm:"not null;default:0" json:"-"` // membership payments only
+	Supported     int64    `gorm:"->" json:"lifetime_minor"`    // everything paid to the page, see repository.WithSupported
 	AddressID     *int64   `json:"-"`
 	Address       *Address `json:"-"`
 	CreatorNote   string   `json:"-"`

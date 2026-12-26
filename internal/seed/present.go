@@ -1,6 +1,7 @@
 package seed
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,12 +16,24 @@ func (x *seeder) present() {
 	if x.err != nil {
 		return
 	}
-	steps := []func(){x.offers, x.shop, x.community, x.niches, x.messages, x.backOffice, x.orders}
+	steps := []func(){x.offers, x.shop, x.community, x.niches, x.messages, x.backOffice, x.orders, x.openPoll}
 	for _, step := range steps {
 		if step(); x.err != nil {
 			return
 		}
 	}
+}
+
+// openPoll publishes one more poll: those of the past months are closed by now, and a
+// visitor should find one to vote in.
+func (x *seeder) openPoll() {
+	lam := x.studios[0]
+	lam.next = len(lam.posts)
+	lam.posts = append(slices.Clone(lam.posts), postDef{"poll", "members", "Bưu thiếp đợt tới vẽ mùa nào?", "Bạn chọn, mình vẽ.", "<p>Bình chọn mở trong hai tuần, sau đó mình bắt tay vào vẽ.</p>"})
+	x.at(-2, 19)
+	x.publish(lam, -2)
+	x.check(x.Posts.FanOut(x.ctx))
+	domain.SetClockShift(0)
 }
 
 func (x *seeder) offers() {

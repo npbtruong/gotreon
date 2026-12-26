@@ -156,6 +156,10 @@ var NotificationKinds = []NotificationKind{
 	{"announcement", "account", "Thông báo hệ thống", "{title}", false},
 }
 
+// EmailOptional reports whether users can turn off the emails of a kind. Links to sign
+// in, invitations and security alerts always arrive.
+func EmailOptional(key string) bool { return key != "security" && NotificationKindOf(key).Email }
+
 // NotificationKindOf looks up the description of a kind.
 func NotificationKindOf(key string) NotificationKind {
 	for _, k := range NotificationKinds {

@@ -137,14 +137,12 @@ func (h *Handler) renew(c *httpx.Context) error {
 	if gateway := h.redirect(c); gateway != "" {
 		return h.payElsewhere(c, gateway, service.Purchase{Renew: c.ID("id")}, home+"/renew")
 	}
-	method, err := h.method(c)
-	if err != nil {
-		return err
-	}
-	if err := h.Memberships.UseCard(c.Ctx(), c.Me, c.ID("id"), method); err != nil {
-		return err
-	}
-	return c.Done("Gói thành viên sẽ tự gia hạn bằng thẻ này", home)
+	return h.withCard(c, func(card int64) error {
+		if err := h.Memberships.UseCard(c.Ctx(), c.Me, c.ID("id"), card, typedCard(c)); err != nil {
+			return err
+		}
+		return c.Done("Gói thành viên sẽ tự gia hạn bằng thẻ này", home)
+	})
 }
 
 // dong adds what VNPay and MoMo collect for a price in another currency.

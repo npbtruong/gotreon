@@ -227,6 +227,8 @@
   document.addEventListener("uploaded", (e) => { if ("reload" in e.target.dataset && !$(".pending", e.target)) location.reload(); });
 
   // --- Rich text ---------------------------------------------------------
+  // Trix builds its toolbar right after this event, from the words of the page's language
+  document.addEventListener("trix-before-initialize", (e) => { Object.assign(Trix.config.lang, JSON.parse(e.target.dataset.words || "{}")); });
   document.addEventListener("trix-file-accept", (e) => e.preventDefault());
   document.addEventListener("trix-initialize", (e) => { setTimeout(() => { e.target.dataset.ready = "1"; }, 0); });
 

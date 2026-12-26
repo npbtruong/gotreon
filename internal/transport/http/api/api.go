@@ -169,7 +169,7 @@ func (h *Handler) campaign(r *request) (any, error) {
 
 // memberJSON hides the email and private fields of the user record.
 func memberJSON(m domain.Membership) gin.H {
-	out := gin.H{"id": m.ID, "kind": m.Kind, "status": m.Status, "cadence": m.Cadence, "price_minor": m.PriceMinor, "currency": m.Currency, "lifetime_minor": m.LifetimeMinor,
+	out := gin.H{"id": m.ID, "kind": m.Kind, "status": m.Status, "cadence": m.Cadence, "price_minor": m.PriceMinor, "currency": m.Currency, "lifetime_minor": m.Supported,
 		"joined_at": m.JoinedAt, "period_end": m.PeriodEnd, "ended_at": m.EndedAt, "cancel_at_period_end": m.CancelAtEnd}
 	if m.User != nil {
 		out["user"] = gin.H{"id": m.User.ID, "username": m.User.Username, "display_name": m.User.DisplayName, "email": m.User.Email}
@@ -197,7 +197,7 @@ func (h *Handler) members(r *request) (any, error) {
 }
 
 func (h *Handler) member(r *request) (any, error) {
-	m, err := h.Store.Memberships.Get(r.Ctx(), r.ID("id"), repository.With("User", "Tier"))
+	m, err := h.Store.Memberships.Get(r.Ctx(), r.ID("id"), repository.With("User", "Tier"), repository.WithSupported())
 	if err != nil {
 		return nil, err
 	}

@@ -85,11 +85,11 @@ func (s *InsightService) Overview(ctx context.Context, creatorID int64) (o Overv
 	if o.States, err = s.Store.MemberStates(ctx, creatorID); err != nil {
 		return
 	}
-	pts, err := s.Store.EarningsByMonth(ctx, creatorID, month.AddDate(0, -5, 0))
+	pts, err := s.Store.EarningsByMonth(ctx, creatorID, month.AddDate(0, -11, 0))
 	if err != nil {
 		return
 	}
-	o.Earnings = Months(pts, 6)
+	o.Earnings = Months(pts, 12)
 	if o.Events, err = s.Store.MemberEvents.List(ctx, repository.Where("creator_id = ?", creatorID), repository.With("User", "Tier"), repository.Order("id DESC"), repository.Limit(8)); err != nil {
 		return
 	}

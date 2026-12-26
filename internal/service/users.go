@@ -74,7 +74,7 @@ func (s *UserService) UpdateNotifications(ctx context.Context, u *domain.User, e
 		if k.Key == "security" { // security alerts cannot be disabled
 			continue
 		}
-		if k.Email && !email[k.Key] {
+		if domain.EmailOptional(k.Key) && !email[k.Key] {
 			u.MutedEmails = append(u.MutedEmails, k.Key)
 		}
 		if !inApp[k.Key] {
@@ -239,7 +239,9 @@ func (s *UserService) export(ctx context.Context, u *domain.User) (string, error
 		}
 	}
 	add("addresses", func() (any, error) { return s.Store.Addresses.List(ctx, by) })
-	add("memberships", func() (any, error) { return s.Store.Memberships.List(ctx, by, repository.With("Creator", "Tier")) })
+	add("memberships", func() (any, error) {
+		return s.Store.Memberships.List(ctx, by, repository.With("Creator", "Tier"), repository.WithSupported())
+	})
 	add("payments", func() (any, error) { return s.Store.Payments.List(ctx, by) })
 	add("orders", func() (any, error) { return s.Store.Checkouts.List(ctx, by) })
 	add("purchases", func() (any, error) { return s.Store.Purchases.List(ctx, by) })

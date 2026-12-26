@@ -143,6 +143,9 @@ func TestMigrationsCoverModels(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, f := range stmt.Schema.Fields {
+			if !f.Creatable && !f.Updatable {
+				continue // computed by a query, never stored
+			}
 			if f.DBName != "" && !k.DB.Migrator().HasColumn(m, f.DBName) {
 				t.Errorf("missing column %s.%s: add a migration", stmt.Schema.Table, f.DBName)
 			}

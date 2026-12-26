@@ -97,6 +97,8 @@
 
 {{define "product-tile"}}<article class="tile"><a class="tile-media" href="/shop/{{.ID}}">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" loading="lazy">{{else}}<span class="tile-blank" style="--accent:#176B55">{{kindicon .Kind}}</span>{{end}}<span class="tile-kind">{{kindicon .Kind}}{{label "product" .Kind}}</span></a><h3 class="clamp-2"><a href="/shop/{{.ID}}">{{.Title}}</a></h3><p class="tile-meta">{{with .Creator}}{{.Name}} · {{end}}{{if .Creator}}<strong>{{money .PriceMinor .Creator.Currency}}</strong>{{end}}</p></article>{{end}}
 
+{{define "editor"}}<trix-editor input="{{.}}" aria-labelledby="{{.}}-label" data-words="{{json (dict "bold" (t "Chữ đậm") "italic" (t "Chữ nghiêng") "strike" (t "Gạch ngang chữ") "link" (t "Gắn liên kết") "heading1" (t "Tiêu đề lớn") "quote" (t "Trích dẫn") "code" (t "Khối mã") "bullets" (t "Danh sách dấu chấm") "numbers" (t "Danh sách đánh số") "outdent" (t "Giảm lề") "indent" (t "Tăng lề") "undo" (t "Hoàn tác") "redo" (t "Làm lại") "unlink" (t "Bỏ liên kết") "url" (t "Địa chỉ liên kết") "urlPlaceholder" (t "Dán hoặc nhập địa chỉ"))}}"></trix-editor>{{end}}
+
 {{define "gift-quote"}}{{$cur := .Creator.Currency}}{{with .Quote}}<div class="row between"><strong>{{.Tier.Name}}</strong><span class="muted">{{tf "{n} tháng" "n" .Months}}</span></div>
 <dl class="facts"><dt>{{t "Giá quà"}}</dt><dd>{{money .Price $cur}}</dd>{{if .Tax}}<dt>{{.TaxName}}</dt><dd>{{money .Tax $cur}}</dd>{{end}}<dt class="total">{{t "Trả hôm nay"}}</dt><dd class="total">{{money .Total $cur}}</dd></dl>{{end}}{{template "dong" .}}{{end}}
 
@@ -108,7 +110,7 @@
 <dt class="total">{{t "Trả hôm nay"}}</dt><dd class="total">{{money .Total $cur}}</dd></dl>
 {{if .TrialDays}}<div class="notice ok">{{icon "clock"}}<div>{{tf "Dùng thử {n} ngày. Từ {date} sẽ thu {amount}, chưa gồm thuế." "n" .TrialDays "date" (date .RenewsAt) "amount" (money .RenewsFor $cur)}}</div></div>
 {{else if .Downgrade}}<div class="notice info">{{icon "info"}}<div>{{tf "Bạn giữ hạng hiện tại tới {date}, sau đó chuyển sang hạng này." "date" (date .RenewsAt)}}</div></div>
-{{else}}<p class="muted small">{{tf "Gia hạn ngày {date} với giá {amount}, chưa gồm thuế." "date" (date .RenewsAt) "amount" (money .RenewsFor $cur)}}{{if .DiscountLeft}} {{tf "Ưu đãi còn áp dụng {n} kỳ nữa." "n" .DiscountLeft}}{{end}}</p>{{end}}{{end}}{{template "dong" .}}{{end}}
+{{else}}<p class="muted small">{{tf "Gia hạn ngày {date} với giá {amount}, chưa gồm thuế." "date" (date .RenewsAt) "amount" (money .RenewsFor $cur)}}{{if .DiscountNext}} {{tf "Ưu đãi còn áp dụng {n} kỳ nữa." "n" .DiscountNext}}{{end}}</p>{{end}}{{end}}{{template "dong" .}}{{end}}
 
 {{define "item-quote"}}{{with .Item}}<div class="row"><span class="thumb">{{if .CoverURL}}<img src="{{.CoverURL}}" alt="" style="height:100%;object-fit:cover">{{else}}{{icon "shopping-bag"}}{{end}}</span><strong class="grow">{{.Title}}</strong></div><dl class="facts"><dt>{{t "Giá"}}</dt><dd>{{money .Price .Creator.Currency}}</dd>{{if .Discount}}<dt>{{if .MemberPrice}}{{t "Ưu đãi thành viên"}}{{else}}{{with .Promotion}}{{.Title}}{{else}}{{t "Giảm giá"}}{{end}}{{end}}</dt><dd>-{{money .Discount .Creator.Currency}}</dd>{{end}}{{if .Tax}}<dt>{{.TaxName}}</dt><dd>{{money .Tax .Creator.Currency}}</dd>{{end}}<dt class="total">{{t "Tổng cộng"}}</dt><dd class="total">{{money .Total .Creator.Currency}}</dd></dl>{{end}}{{template "dong" .}}{{end}}
 

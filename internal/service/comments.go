@@ -27,28 +27,45 @@ func (s *CommentService) List(ctx context.Context, u *domain.User, v *PostView, 
 	if sort == "top" {
 		order = "is_pinned DESC, like_count DESC, id DESC"
 	}
-	visible := repository.Where("post_id = ? AND status = ?", v.ID, "visible")
-	if u != nil { // authors see their own held comments
-		visible = repository.Where("post_id = ? AND (status = 'visible' OR status = 'held' AND user_id = ?)", v.ID, u.ID)
-	}
-	if v.CanManage {
-		visible = repository.Where("post_id = ? AND status IN ('visible', 'held')", v.ID)
-	}
-	p, err := s.Store.Comments.Page(ctx, page, 20, []repository.Scope{visible, repository.Where("parent_id IS NULL"), s.notBlocked(u)}, repository.With("User"), repository.Order(order))
+	p, err := s.Store.Comments.Page(ctx, page, 20, []repository.Scope{s.visible(u, v), repository.Where("parent_id IS NULL"), s.notBlocked(u)}, repository.With("User"), repository.Order(order))
 	if err != nil {
 		return p, err
 	}
-	ids := make([]int64, len(p.Items))
-	for i, c := range p.Items {
+	return p, s.fill(ctx, u, v, p.Items)
+}
+
+// Show completes one comment, so that it looks the same as in the list.
+func (s *CommentService) Show(ctx context.Context, u *domain.User, v *PostView, c *domain.Comment) error {
+	one := []domain.Comment{*c}
+	err := s.fill(ctx, u, v, one)
+	*c = one[0]
+	return err
+}
+
+// visible limits the comments of a post to those the reader may see.
+func (s *CommentService) visible(u *domain.User, v *PostView) repository.Scope {
+	switch {
+	case v.CanManage:
+		return repository.Where("post_id = ? AND status IN ('visible', 'held')", v.ID)
+	case u != nil: // authors see their own held comments
+		return repository.Where("post_id = ? AND (status = 'visible' OR status = 'held' AND user_id = ?)", v.ID, u.ID)
+	}
+	return repository.Where("post_id = ? AND status = ?", v.ID, "visible")
+}
+
+// fill adds the replies, the reader's likes and the badges of the authors.
+func (s *CommentService) fill(ctx context.Context, u *domain.User, v *PostView, list []domain.Comment) error {
+	ids := make([]int64, len(list))
+	for i, c := range list {
 		ids[i] = c.ID
 	}
-	replies, err := s.Store.Comments.List(ctx, visible, repository.Where("parent_id IN ?", ids), s.notBlocked(u), repository.With("User"), repository.Order("id"))
+	replies, err := s.Store.Comments.List(ctx, s.visible(u, v), repository.Where("parent_id IN ?", ids), s.notBlocked(u), repository.With("User"), repository.Order("id"))
 	if err != nil {
-		return p, err
+		return err
 	}
 	all := append(slices.Clone(ids), make([]int64, 0, len(replies))...)
 	users := []int64{}
-	for _, c := range p.Items {
+	for _, c := range list {
 		users = append(users, c.UserID)
 	}
 	for _, r := range replies {
@@ -57,26 +74,26 @@ func (s *CommentService) List(ctx context.Context, u *domain.User, v *PostView, 
 	liked := map[int64]bool{}
 	if u != nil {
 		if liked, err = s.Store.LikedIDs(ctx, u.ID, "comment", all); err != nil {
-			return p, err
+			return err
 		}
 	}
 	tiers, err := s.Store.TierNames(ctx, v.CreatorID, users)
 	if err != nil {
-		return p, err
+		return err
 	}
 	mark := func(c *domain.Comment) {
 		c.Liked, c.ByCreator, c.Tier = liked[c.ID], c.UserID == v.Creator.UserID, tiers[c.UserID]
 	}
-	for i := range p.Items {
-		mark(&p.Items[i])
+	for i := range list {
+		mark(&list[i])
 		for j := range replies {
-			if *replies[j].ParentID == p.Items[i].ID {
+			if *replies[j].ParentID == list[i].ID {
 				mark(&replies[j])
-				p.Items[i].Replies = append(p.Items[i].Replies, replies[j])
+				list[i].Replies = append(list[i].Replies, replies[j])
 			}
 		}
 	}
-	return p, nil
+	return nil
 }
 
 func (s *CommentService) notBlocked(u *domain.User) repository.Scope {

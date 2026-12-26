@@ -107,13 +107,15 @@ var emailLayout = template.Must(template.New("email").Parse(`<!doctype html><htm
 <div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:20px;color:#176B55;margin-bottom:24px">Gotreon</div>
 {{range .Lines}}<p style="margin:0 0 12px;font-size:16px;line-height:1.6">{{.}}</p>{{end}}
 {{if .Link}}<p style="margin:24px 0 0"><a href="{{.Link}}" style="display:inline-block;background:#176B55;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">{{.Button}}</a></p>{{end}}
-</td></tr></table><p style="font-size:12px;color:#65736D;margin:16px 0 0">{{.Footer}}</p></td></tr></table></body></html>`))
+</td></tr></table>{{with .Footer}}<p style="font-size:12px;color:#65736D;margin:16px 0 0">{{.}}</p>{{end}}</td></tr></table></body></html>`))
 
 func (s *NotifyService) queue(ctx context.Context, to, kind, subject, body, link, button, locale string) error {
+	footer := ""
+	if domain.EmailOptional(kind) {
+		footer = s.I18n.T(locale, "Bạn có thể tắt loại email này trong Cài đặt → Thông báo.")
+	}
 	var b bytes.Buffer
-	err := emailLayout.Execute(&b, map[string]any{"Lines": strings.Split(body, "\n"), "Link": link, "Button": button,
-		"Footer": s.I18n.T(locale, "Bạn có thể tắt loại email này trong Cài đặt → Thông báo.")})
-	if err != nil {
+	if err := emailLayout.Execute(&b, map[string]any{"Lines": strings.Split(body, "\n"), "Link": link, "Button": button, "Footer": footer}); err != nil {
 		return err
 	}
 	subject = strings.Join(strings.Fields(subject), " ") // no header injection

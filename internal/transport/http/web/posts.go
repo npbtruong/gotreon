@@ -135,7 +135,9 @@ func (h *Handler) commentPartial(c *httpx.Context, cm *domain.Comment) error {
 	if err != nil {
 		return err
 	}
-	cm.ByCreator = cm.UserID == v.Creator.UserID
+	if err := h.Comments.Show(c.Ctx(), c.Me, v, cm); err != nil {
+		return err
+	}
 	return c.Partial("comment", httpx.Data{"C": cm, "Post": v, "Me": c.Me})
 }
 

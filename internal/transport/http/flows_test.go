@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -122,11 +123,40 @@ func TestSignUpThenSubscribe(t *testing.T) {
 	if _, _, body := b.get("/p/" + id(locked.ID)); strings.Contains(body, secret) {
 		t.Fatal("a declined card opens the paid post")
 	}
+	newcomer := find(t, a.Deps.Store.Users, repository.Where("email = ?", "khach-moi@gotreon.test"))
+	cards := func() int64 {
+		n, err := a.Deps.Store.PaymentMethods.Count(t.Context(), repository.Where("user_id = ?", newcomer.ID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if product := find(t, a.Deps.Store.Products, repository.Where("creator_id = ? AND status = 'published'", creator.ID)); b.try("/shop/buy/product/"+id(product.ID), pay("4000000000000002")...) != http.StatusUnprocessableEntity {
+		t.Fatal("a declined card buys a product")
+	}
+	if n := cards(); n != 0 {
+		t.Fatalf("%d refused cards were saved", n)
+	}
 	if status, path, _ := b.post("/checkout/"+id(tier.ID), pay("4242424242424242")...); status != 200 || !strings.HasPrefix(path, "/checkout/done/") {
 		t.Fatalf("checkout ended at %s (%d)", path, status)
 	}
 	if _, _, body := b.get("/p/" + id(locked.ID)); !strings.Contains(body, secret) {
 		t.Fatal("a paying member cannot read the paid post")
+	}
+	if n := cards(); n != 1 {
+		t.Fatalf("%d cards are saved after paying with one", n)
+	}
+
+	// A new comment looks the same as after a reload, and keeps its replies.
+	_, _, body := b.post("/p/"+id(locked.ID)+"/comments", "body", "Đọc xong muốn vẽ ngay.")
+	if !strings.Contains(body, `<span class="badge">`+tier.Name+`</span>`) {
+		t.Errorf("a new comment has no tier: %s", body)
+	}
+	cm := find(t, a.Deps.Store.Comments, repository.Where("user_id = ?", newcomer.ID))
+	author := open(t, srv, seed.CreatorEmail)
+	author.post("/p/"+id(locked.ID)+"/comments", "body", "Vẽ đi bạn!", "parent", id(cm.ID))
+	if _, _, body := author.post("/comments/" + id(cm.ID) + "/pin"); !strings.Contains(body, "Vẽ đi bạn!") || !strings.Contains(body, `<span class="badge">`+tier.Name+`</span>`) {
+		t.Errorf("a pinned comment lost its replies or its tier: %s", body)
 	}
 }
 
@@ -347,6 +377,24 @@ func TestUserTextIsEscaped(t *testing.T) {
 	for _, path := range []string{"/p/" + id(post.ID), "/moc-lam", "/studio/posts", "/rss/moc-lam", "/home"} {
 		if _, _, body := b.get(path); strings.Contains(body, "<script>alert") || strings.Contains(body, "<img src=x") {
 			t.Errorf("%s renders markup typed by a person", path)
+		}
+	}
+}
+
+// The buttons of the text editor speak the language of the page.
+func TestEditorLanguages(t *testing.T) {
+	t.Parallel()
+	_, srv := newServer(t)
+	b := open(t, srv, seed.CreatorEmail)
+	for locale, word := range map[string]string{"vi": "Chữ đậm", "en": "Strikethrough"} {
+		b.get("/locale/" + locale)
+		for _, path := range []string{"/studio/posts/new?kind=text", "/studio/page"} {
+			_, _, body := b.get(path)
+			words := map[string]string{}
+			m := regexp.MustCompile(`data-words="([^"]+)"`).FindStringSubmatch(body)
+			if m == nil || json.Unmarshal([]byte(html.UnescapeString(m[1])), &words) != nil || words["bold"] != word && words["strike"] != word {
+				t.Errorf("%s in %s: %v", path, locale, words)
+			}
 		}
 	}
 }

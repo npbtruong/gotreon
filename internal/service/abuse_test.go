@@ -259,7 +259,7 @@ func TestRenewalMeetsAnotherChange(t *testing.T) {
 	m = join(k, v, c, tiers[0], domain.Monthly)
 	rewind(k, m, 32)
 	clear(g.keys)
-	g.during = func() { testkit.Must(t, k.Memberships.UseCard(ctx, v, m.ID, *m.PaymentMethodID)) }
+	g.during = func() { testkit.Must(t, k.Memberships.UseCard(ctx, v, m.ID, *m.PaymentMethodID, false)) }
 	if err := k.Memberships.Renew(ctx, m.ID); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("renewing with a changed card = %v", err)
 	}

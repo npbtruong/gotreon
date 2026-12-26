@@ -373,7 +373,7 @@ func TestCardTakesOverRenewals(t *testing.T) {
 	testkit.Must(t, s.Memberships.Renew(ctx, m.ID))
 	card, err := s.Billing.AddCard(ctx, s.buyer.ID, service.CardInput{Number: okCard, CVC: "123", Month: 12, Year: 2090})
 	testkit.Must(t, err)
-	testkit.Must(t, s.Memberships.UseCard(ctx, s.buyer, m.ID, card.ID))
+	testkit.Must(t, s.Memberships.UseCard(ctx, s.buyer, m.ID, card.ID, false))
 	m = s.member()
 	eq(t, "status", m.Status, domain.MemberActive)
 	eq(t, "pays by hand", m.PaysByHand(), false)

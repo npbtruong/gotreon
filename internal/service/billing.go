@@ -79,6 +79,14 @@ func (s *BillingService) RemoveMethod(ctx context.Context, userID, id int64) err
 	return err
 }
 
+// DropMethod forgets a card that was typed for a payment that failed, so that a card
+// the bank refused is not offered again, let alone as the default one.
+func (s *BillingService) DropMethod(ctx context.Context, userID, id int64) {
+	if err := s.RemoveMethod(context.WithoutCancel(ctx), userID, id); err != nil {
+		s.Log.Warn("the card of a failed payment stays saved", "card", id, "err", err)
+	}
+}
+
 // method loads the chosen card, or the default one when id is 0.
 func (s *BillingService) method(ctx context.Context, userID, id int64) (*domain.PaymentMethod, error) {
 	m, err := s.Store.PaymentMethods.Maybe(ctx, repository.Where("user_id = ?", userID), repository.If(id != 0, repository.ByID(id)), repository.Order("is_default DESC, id DESC"))

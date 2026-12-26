@@ -3,6 +3,7 @@ package seed
 import (
 	"testing"
 
+	"github.com/npbtruong/gotreon/internal/domain"
 	"github.com/npbtruong/gotreon/internal/testkit"
 )
 
@@ -25,6 +26,10 @@ func TestDemoDataIsConsistent(t *testing.T) {
 	testkit.Must(t, k.DB.Raw(`SELECT count(*) FROM creators WHERE is_verified = 1 AND (avatar_url = '' OR cover_url = '')`).Scan(&wrong).Error)
 	if wrong != 0 {
 		t.Errorf("%d pages lost their artwork", wrong)
+	}
+	testkit.Must(t, k.DB.Raw(`SELECT count(*) FROM polls l JOIN posts p ON p.id = l.post_id WHERE p.status = 'published' AND l.ends_at > ? AND EXISTS (SELECT 1 FROM poll_votes v JOIN poll_options o ON o.id = v.option_id WHERE o.poll_id = l.id)`, domain.Now().AddDate(0, 0, 7)).Scan(&wrong).Error)
+	if wrong == 0 {
+		t.Error("no poll is open for a visitor")
 	}
 	for _, table := range []string{"memberships", "payments", "payouts", "posts", "comments", "chat_messages", "messages", "gifts", "purchases", "reports", "strikes", "support_tickets", "niches", "disputes", "refunds", "checkouts"} {
 		var n int64

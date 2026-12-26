@@ -151,13 +151,24 @@ func (h *Handler) quote(c *httpx.Context) error {
 	return c.Partial("quote", d)
 }
 
-// method returns the chosen card, or stores the new one typed in the form.
-func (h *Handler) method(c *httpx.Context) (int64, error) {
-	if c.Str("method") != "new" {
-		return c.I64("method"), nil
+// withCard pays with the chosen card, or saves the one typed in the form first. When
+// the purchase fails the typed card is forgotten again.
+func (h *Handler) withCard(c *httpx.Context, pay func(card int64) error) error {
+	if !typedCard(c) {
+		return pay(c.I64("method"))
 	}
-	return h.newCard(c)
+	card, err := h.newCard(c)
+	if err != nil {
+		return err
+	}
+	if err := pay(card); err != nil {
+		h.Billing.DropMethod(c.Ctx(), c.Me.ID, card)
+		return err
+	}
+	return nil
 }
+
+func typedCard(c *httpx.Context) bool { return c.Str("method") == "new" }
 
 // newCard saves the card typed into the form.
 func (h *Handler) newCard(c *httpx.Context) (int64, error) {
@@ -194,29 +205,33 @@ func (h *Handler) subscribe(c *httpx.Context) error {
 	if err != nil {
 		return err
 	}
-	// Price first: a wrong code or a sold-out tier must not leave a saved card behind.
+	// Price first: a wrong code or a sold-out tier is no reason to save anything.
 	if _, _, err := h.Memberships.Quote(c.Ctx(), c.Me, page, in); err != nil {
 		return err
 	}
-	gateway := h.redirect(c)
-	if gateway == "" {
-		if in.MethodID, err = h.method(c); err != nil {
-			return err
+	ship := func() (err error) {
+		if t.NeedsShipping {
+			in.AddressID, err = h.address(c)
 		}
-	}
-	if t.NeedsShipping {
-		if in.AddressID, err = h.address(c); err != nil {
-			return err
-		}
-	}
-	if gateway != "" {
-		return h.payElsewhere(c, gateway, service.Purchase{Subscribe: &in}, c.Referer("/checkout/"+c.Param("tier")))
-	}
-	m, _, err := h.Memberships.Subscribe(c.Ctx(), c.Me, page, in)
-	if err != nil {
 		return err
 	}
-	return c.Go("/checkout/done/" + strconv.FormatInt(m.ID, 10))
+	if gateway := h.redirect(c); gateway != "" {
+		if err := ship(); err != nil {
+			return err
+		}
+		return h.payElsewhere(c, gateway, service.Purchase{Subscribe: &in}, c.Referer("/checkout/"+c.Param("tier")))
+	}
+	return h.withCard(c, func(card int64) error {
+		if err := ship(); err != nil {
+			return err
+		}
+		in.MethodID = card
+		m, _, err := h.Memberships.Subscribe(c.Ctx(), c.Me, page, in)
+		if err != nil {
+			return err
+		}
+		return c.Go("/checkout/done/" + strconv.FormatInt(m.ID, 10))
+	})
 }
 
 func (h *Handler) subscribed(c *httpx.Context) error {
@@ -298,15 +313,14 @@ func (h *Handler) buy(c *httpx.Context) error {
 	if gateway := h.redirect(c); gateway != "" {
 		return h.payElsewhere(c, gateway, service.Purchase{Item: &in}, "/shop/buy/"+in.Type+"/"+c.Param("id"))
 	}
-	var err error
-	if in.MethodID, err = h.method(c); err != nil {
-		return err
-	}
-	it, err := h.Shop.Buy(c.Ctx(), c.Me, in)
-	if err != nil {
-		return err
-	}
-	return c.Done("Thanh toán thành công. Nội dung đã được mở khoá.", it.URL)
+	return h.withCard(c, func(card int64) error {
+		in.MethodID = card
+		it, err := h.Shop.Buy(c.Ctx(), c.Me, in)
+		if err != nil {
+			return err
+		}
+		return c.Done("Thanh toán thành công. Nội dung đã được mở khoá.", it.URL)
+	})
 }
 
 // --- Gifts -------------------------------------------------------------------------------------------
@@ -384,14 +398,14 @@ func (h *Handler) buyGift(c *httpx.Context) error {
 	if gateway := h.redirect(c); gateway != "" {
 		return h.payElsewhere(c, gateway, service.Purchase{Gift: &in}, page.URL()+"/gift")
 	}
-	if in.MethodID, err = h.method(c); err != nil {
-		return err
-	}
-	g, err := h.Memberships.BuyGift(c.Ctx(), c.Me, page, in)
-	if err != nil {
-		return err
-	}
-	return c.Go("/gifts/sent/" + g.Code)
+	return h.withCard(c, func(card int64) error {
+		in.MethodID = card
+		g, err := h.Memberships.BuyGift(c.Ctx(), c.Me, page, in)
+		if err != nil {
+			return err
+		}
+		return c.Go("/gifts/sent/" + g.Code)
+	})
 }
 
 func (h *Handler) giftSent(c *httpx.Context) error {

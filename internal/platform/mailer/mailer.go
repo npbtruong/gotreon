@@ -18,7 +18,7 @@ type Mailer interface {
 	Name() string
 }
 
-// Log only writes a line; the message itself stays visible in the admin outbox.
+// Log only writes a line; the admin outbox lists the message without its text.
 type Log struct{ Logger *slog.Logger }
 
 func (m Log) Send(to, subject, _ string) error {

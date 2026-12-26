@@ -112,7 +112,7 @@ Thêm cổng khác: hiện thực `payment.Redirector` (khách trả ở trang c
 Mọi biến nằm trong [.env.example](.env.example). Các mục hay dùng:
 
 - `REDIS_URL`: cần khi chạy nhiều tiến trình. Để trống thì cache và kênh thời gian thực nằm trong bộ nhớ.
-- `SMTP_ADDR`: để trống thì email không gửi ra ngoài, xem nội dung tại `/admin/emails`.
+- `SMTP_ADDR`: để trống thì email không gửi ra ngoài. `/admin/emails` chỉ liệt kê tiêu đề và người nhận; muốn đọc nội dung khi chạy trên máy, dùng hộp thư thử ở dưới.
 - `APP_SECRET`: bắt buộc ở production và mỗi khi `APP_BASE_URL` không phải máy này, tối thiểu 32 ký tự.
 - `TRUSTED_PROXIES`: địa chỉ của proxy đứng trước. Để trống sau một proxy thì mọi khách dùng chung một giới hạn tần suất.
 - `ffmpeg` có trong PATH thì cắt clip và tạo ảnh đại diện video hoạt động; không có thì hai việc đó tắt.
@@ -143,7 +143,7 @@ Tài khoản nhà sáng tạo và người hâm mộ dùng mật khẩu mẫu �
 
 - **Quản trị không cần xác thực hai lớp**, vì thiết lập sẽ mất mỗi lần máy ngủ. Chỉ lệnh `gotreon demo` có ngoại lệ này; lệnh đó từ chối database không phải dữ liệu mẫu, từ chối `APP_ENV=production` và từ chối khoá thu tiền thật.
 - **Thanh toán** dùng thẻ thử ở trên. Muốn hiện VNPay và MoMo thì thêm khoá sandbox vào **Environment**; địa chỉ `onrender.com` nhận được IPN.
-- **Email không gửi ra ngoài** vì gói miễn phí chặn cổng SMTP. Xem nội dung ở `/admin/emails`.
+- **Email không gửi ra ngoài** vì gói miễn phí chặn cổng SMTP; `/admin/emails` chỉ liệt kê tiêu đề và người nhận. Vì vậy quên mật khẩu, đăng nhập bằng liên kết, đổi email và mời người vào nhóm quản lý không dùng được. Người mới đăng ký muốn mở trang sáng tạo thì quản trị viên xác minh giúp: **Quản trị > Người dùng**, mở người đó, bấm **Xác minh email**.
 - **Tệp tải lên** tối đa 25 MB, để vừa 512 MB RAM.
 
 Thử đúng image đó trên máy, rồi mở http://localhost:10000 (mật khẩu quản trị khi này là mật khẩu mẫu):
